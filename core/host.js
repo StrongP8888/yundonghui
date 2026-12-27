@@ -120,7 +120,7 @@ function finale() {
 // 每個人剛好一個獎：先發有特色的，沒輪到的發精神獎
 function awards(ps) {
   const L = [], left = new Set(ps), n = (p, k) => p.notes[k] || 0, top = (t, w, f, min = 1) => { let b = null, m = min - 1e-9; for (const p of left) { const v = f(p); if (v > m) { m = v; b = p; } } if (b) { left.delete(b); L.push({ p: b, t, w: w(b) }); } };
-  top('全場最佳選手', p => `拿下 ${p.stars} 項最佳表現`, p => p.stars, 2); top('搖到冒煙獎', p => `全場搖了 ${n(p, 'shake')} 下手機`, p => n(p, 'shake'), 60); top('神準手臂獎', p => `${n(p, 'throw')} 個沙包丟進 ${n(p, 'hit')} 個`, p => (n(p, 'hit') >= 4 ? n(p, 'hit') / n(p, 'throw') : 0), 0.35); top('彈簧腿獎', p => `大跳繩跳過 ${n(p, 'jump')} 下`, p => n(p, 'jump'), 6);
+  top('全場最佳選手', p => `拿下 ${p.stars} 項最佳表現`, p => p.stars, 2); top('搖到冒煙獎', p => `全場搖了 ${n(p, 'shake')} 下手機`, p => n(p, 'shake'), 60); top('神準手臂獎', p => `${n(p, 'throw')} 個沙包丟進 ${n(p, 'hit')} 個`, p => (n(p, 'hit') >= 4 && n(p, 'throw') ? n(p, 'hit') / n(p, 'throw') : 0), 0.35); top('彈簧腿獎', p => `大跳繩跳過 ${n(p, 'jump')} 下`, p => n(p, 'jump'), 6);
   top('木頭人本人獎', () => '第一個摸到終點線', p => n(p, 'first')); top('一直被抓獎', p => `木頭人被抓 ${n(p, 'caught')} 次`, p => n(p, 'caught'), 2); top('專門絆倒獎', p => `跳繩絆到 ${n(p, 'trip')} 次`, p => n(p, 'trip'), 3); top('三角錐剋星獎', p => `滾大球撞飛 ${n(p, 'crash')} 個三角錐`, p => n(p, 'crash'), 3);
   for (const m of new Set(S.queue)) for (const [t, k, min, w] of m.awards || []) top(t, p => w(n(p, k)), p => n(p, k), min); // 各項目自己帶的獎
   const R = ['精神總錦標', '氣氛擔當獎', '默默付出獎', '最佳隊友獎', '全勤參賽獎', '從容不迫獎', '加油大聲獎', '重在參與獎']; [...left].forEach((p, i) => L.push({ p, t: R[i % R.length], w: '每一項都有上場' })); return L.sort((x, y) => !!x.p.bot - !!y.p.bot);

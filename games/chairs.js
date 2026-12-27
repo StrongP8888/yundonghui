@@ -19,7 +19,7 @@ export default {
     const rt = Z(), last = ps.map(() => -9), got = Z(), cap = [0, 0], bt = ps.map(() => ({ s: rng() * 0.16, r: 9, f: 9 })); let dips = [], seq = 0;
     const base = p => { const j = team[p.team].indexOf(p); return ((j * 2 + p.team) / Math.max(2, 2 * Math.max(n0, n1))) * TAU; }, ang = c => ((c + 0.5) / st.C) * TAU + st.r * 0.7; // 紅白交錯站；每回合椅子換個角度擺
     const next = () => {
-      st.r++; Object.assign(st, { ph: 0, pt: 0, C: plan[st.r], D: Math.max(2.4, Math.min((st.r ? 3 : 4.2) + rng() * 3.6, 58 - st.t - (R - st.r) * 3.4 - (R - 1 - st.r) * 3)), lock: 0, won: -2 }); // 音樂放多久：隨機，但要留時間給後面幾回合，免得最後的金椅子來不及比 dips = []; const k = rng() < 0.35 ? 0 : rng() < 0.75 ? 1 : 2; for (let i = 0; i < k; i++) { const t = 1.3 + rng() * (st.D - 2.3); if (t < st.D - 0.9 && dips.every(d => Math.abs(d - t) > 0.9)) dips.push(t); }
+      st.r++; Object.assign(st, { ph: 0, pt: 0, C: plan[st.r], D: Math.max(2.4, Math.min((st.r ? 3 : 4.2) + rng() * 3.6, 58 - st.t - (R - st.r) * 3.4 - (R - 1 - st.r) * 3)), lock: 0, won: -2 }); /* 音樂放多久：隨機，但要留時間給後面幾回合，免得最後的金椅子來不及比 */ dips = []; const k = rng() < 0.35 ? 0 : rng() < 0.75 ? 1 : 2; for (let i = 0; i < k; i++) { const t = 1.3 + rng() * (st.D - 2.3); if (t < st.D - 0.9 && dips.every(d => Math.abs(d - t) > 0.9)) dips.push(t); }
       ps.forEach((p, i) => { st.cl[i] = -1; st.seat[i] = -1; st.foul[i] = 0; last[i] = -9; bt[i].r = 0.3 + bt[i].s + rng() * 0.42; bt[i].f = 9; }); env.music(false); env.sfx('flip'); env.pads();
     };
     const halt = () => { st.ph = 1; st.pt = 0; env.music(true); env.sfx('whistle'); env.pads(); };
@@ -77,7 +77,7 @@ export default {
           else if (st.ph === 0 || st.r < 0) { if (st.dip > 0.1) { a.shock(); a.face = V.FACE.shock; } else { a.run(st.wa * Rw * 3.3 + i * 2.1, 0.4, 0.03).r(0, Math.abs(Math.sin(beat * 0.5 + i)) * 0.05); a.face = V.FACE.happy; } }
           else if (seat >= 0) { const c = ang(st, seat), rr = last ? 0 : r1; x = Math.cos(c) * rr + (last ? 0 : Math.cos(c) * 0.04); z = Math.sin(c) * rr + (last ? 0.06 : Math.sin(c) * 0.04); face = last ? 0 : Math.PI / 2 - c; sit(a).r(0, last ? 0.07 : 0); a.face = V.FACE.happy; k = 16; }
           else if (cl >= 0) { // 搖了：往圈內衝。公布後沒坐到的，一屁股坐在地上
-            const rr = Math.max((last ? 0 : r1) + (st.ph === 2 ? 0.82 : 0.55), (N * 0.5) / TAU); x = Math.cos(th) * rr; z = Math.sin(th) * rr; // 各自從自己的方向衝進去，沒坐到的人才不會疊成一堆 face = Math.atan2(-x, -z) + (st.ph === 2 ? Math.PI : 0); k = 13;
+            const rr = Math.max((last ? 0 : r1) + (st.ph === 2 ? 0.82 : 0.55), (N * 0.5) / TAU); x = Math.cos(th) * rr; z = Math.sin(th) * rr; /* 各自從自己的方向衝進去，沒坐到的人才不會疊成一堆 */ face = Math.atan2(-x, -z) + (st.ph === 2 ? Math.PI : 0); k = 13;
             if (st.ph === 2) { a.fall(U.sat(st.pt / 0.25), -1); a.face = V.FACE.dizzy; } else { a.run(st.t * 17 + i, 0.95, 0.3); a.face = V.FACE.effort; }
           } else { face = Math.atan2(-x, -z); st.ph === 2 ? a.slump() : a.idle(1.6); a.face = st.ph === 2 ? V.FACE.sad : V.FACE.shock; } // 還沒反應過來
           const q = P[i]; q.x = U.damp(q.x, x, k, dt); q.z = U.damp(q.z, z, k, dt); ry[i] = U.angDamp(ry[i], face, 12, dt); a.at(q.x, 0, q.z, ry[i]); a.apply(dt);
@@ -86,7 +86,7 @@ export default {
         if (dt && on && st.dip <= 0 && Math.sin(beat) > 0.96 && env.rng() < 0.5) { const w = V.w(DX + 0.5, 1.5, DZ + 0.3); V.fx.pop(w.x, w.y, w.z, ['#ff5fa2', '#ffd23f', '#58c4ff'][Math.floor(env.rng() * 3)], 2, { v: 1.1, up: 2.2, g: 1.5 }); }
         V.world.excite = rest ? 0.12 : res ? 0.9 : st.ph === 1 ? 1 : last ? 0.8 : 0.4;
       },
-      cam(st, mode) { V.lens(d, 16, 0.3); if (mode === 'result') return V.shot([0, 1.8, 6.2 + Rw], [0, 1.15, 0.6], 42); if (mode === 'title' || mode === 'try') return V.shot([Math.sin(st.t * 0.3) * 0.5 - 0.7, 0.45 + d * 0.5, -0.5 + d * 0.866], [-0.7, 0.45, -0.5], 30); const e = Math.min(0.63, 7.4 / d); return V.shot([Math.sin(st.t * 0.16) * 0.3 - 0.7, 0.45 + d * e, -0.55 + d * Math.sqrt(1 - e * e)], [-0.7, 0.45, -0.55], 30); } // 人多的時候鏡頭放低一點，才不會鑽進操場上空的萬國旗, names: true, // 長鏡頭從斜上方看：前排的人才不會擋住整個畫面
+      cam(st, mode) { V.lens(d, 16, 0.3); if (mode === 'result') return V.shot([0, 1.8, 6.2 + Rw], [0, 1.15, 0.6], 42); if (mode === 'title' || mode === 'try') return V.shot([Math.sin(st.t * 0.3) * 0.5 - 0.7, 0.45 + d * 0.5, -0.5 + d * 0.866], [-0.7, 0.45, -0.5], 30); const e = Math.min(0.63, 7.4 / d); return V.shot([Math.sin(st.t * 0.16) * 0.3 - 0.7, 0.45 + d * e, -0.55 + d * Math.sqrt(1 - e * e)], [-0.7, 0.45, -0.55], 30); }, /* 人多的時候鏡頭放低一點，才不會鑽進操場上空的萬國旗 */ names: true, // 長鏡頭從斜上方看：前排的人才不會擋住整個畫面
     };
   },
 };

@@ -11,7 +11,7 @@ body { user-select: none; -webkit-user-select: none; cursor: default; }
 #names { position: absolute; inset: 0; pointer-events: none; }
 .nm { position: absolute; left: 0; top: 0; white-space: nowrap; font-weight: 900; font-size: 1.5rem; line-height: 1; color: #fff; -webkit-text-stroke: .42rem var(--red-d); paint-order: stroke fill; will-change: transform; }
 .nm.w { -webkit-text-stroke-color: var(--blue); }
-.nm.off { opacity: .45; } .nm.cap::before { content: '★'; color: var(--yel); margin-right: .15em; }
+.nm.off { opacity: .45; } .nm.bot { font-size: 1.25rem; -webkit-text-stroke-width: .36rem; opacity: .9; } /* 電腦選手的名牌小一點，真人的才跳得出來 */ .nm.cap::before { content: '★'; color: var(--yel); margin-right: .15em; }
 
 /* 計分板 */
 .board { position: absolute; top: 1.7rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 1.5rem; padding: .95rem 1.5rem; background: var(--navy); color: #fff; border-radius: 1.2rem; box-shadow: 0 .45rem 0 var(--navy-d); }
@@ -30,8 +30,8 @@ body { user-select: none; -webkit-user-select: none; cursor: default; }
 /* 口令板、判定字 */
 .cmd { position: absolute; top: 14.4rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 1.1rem; white-space: nowrap; } .cmd .flip { font-size: 5.6rem; } .cmd .tagc { font-weight: 900; font-size: 3.3rem; line-height: 1; padding: .34em .5em .38em; border-radius: .6rem; background: var(--yel); color: var(--navy); box-shadow: 0 .4rem 0 var(--yel-d); }
 /* 排行榜（賽車、闖關）：左上角，一人一列，隊伍色的名牌 */
-.rank { position: absolute; left: 2.2rem; top: 2rem; width: 15.6rem; list-style: none; --rh: 2.7rem; }
-.rank li { position: absolute; left: 0; top: 0; width: 100%; height: var(--rh); display: grid; grid-template-columns: calc(var(--rh) * .92) 1fr auto; align-items: center; gap: .55rem; padding-right: .7rem; transition: transform .3s cubic-bezier(.3,1.35,.5,1); will-change: transform; }
+.rank { position: absolute; left: 2.2rem; top: 2rem; width: 15.2rem; list-style: none; --rh: 2.45rem; }
+.rank li { position: absolute; left: 0; top: 0; width: 100%; height: var(--rh); display: grid; grid-template-columns: calc(var(--rh) * .92) 1fr auto; align-items: center; gap: .55rem; padding-right: .7rem; transition: transform .3s cubic-bezier(.3,1.35,.5,1), opacity .25s; will-change: transform; }
 .rank li::before { content: ''; position: absolute; inset: .11rem 0; z-index: -1; border-radius: .5rem; background: var(--red); box-shadow: 0 .2rem 0 var(--red-d); } .rank li.w::before { background: #fffdf8; box-shadow: 0 .2rem 0 var(--white-d); }
 .rank i { align-self: stretch; margin: .11rem 0; display: grid; place-items: center; border-radius: .5rem 0 0 .5rem; background: var(--navy); color: #fff; font: 400 calc(var(--rh) * .6)/1 var(--num); font-style: normal; }
 .rank b { font-size: calc(var(--rh) * .52); line-height: 1.1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rank li.w b { color: var(--blue); }

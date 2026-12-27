@@ -42,7 +42,7 @@ function stickPad(m) {
 // 電腦鍵盤也能當搖桿（測試、或拿筆電當手把）：WASD／方向鍵移動，J／空白鍵＝A，K／Shift＝B
 const KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, KBTN = { KeyJ: 'a', Space: 'a', KeyK: 'b', ShiftLeft: 'b', ShiftRight: 'b' };
 const kb = (e, d) => { if (S.pad.mode !== 'stick' || S.view !== 'play' || e.target?.tagName === 'INPUT') return; if (KBTN[e.code]) { e.preventDefault(); if (!e.repeat) stickBtn(KBTN[e.code], d); return; } if (!KEYS[e.code]) return; e.preventDefault(); d ? ST.kb.add(e.code) : ST.kb.delete(e.code); let x = 0, y = 0; for (const c of ST.kb) { x += KEYS[c][0]; y += KEYS[c][1]; } const l = Math.hypot(x, y) || 1; stickSet(x / l, y / l); stickSend(true); };
-addEventListener('keydown', e => kb(e, 1)); addEventListener('keyup', e => kb(e, 0));
+addEventListener('keydown', e => kb(e, 1)); addEventListener('keyup', e => kb(e, 0)); addEventListener('contextmenu', e => { if (S.view === 'play' && S.pad.mode === 'stick') e.preventDefault(); }); /* 安卓長按會跳選單，搖桿按著不動時不能讓它跳 */
 let hopT = 0; function hop() { const c = main.querySelector('.card'); if (!c || Date.now() - hopT < 340) return; hopT = Date.now(); c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); }
 async function awake() { try { if (navigator.wakeLock && !S.wake) { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); } } catch (e) { /* 拿不到就算了，頂多螢幕會自己暗 */ } }
 async function arm() { // 一定要在點擊事件裡呼叫，iPhone 才會跳出「動作與方向」的授權視窗

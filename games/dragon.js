@@ -89,7 +89,7 @@ export default {
         }
         if (dt && mode === 'play' && st.bi !== wasBi) { wasBi = st.bi; for (const t of [0, 1]) if (!st.done[t]) { const w = V.w(bx[t] - 0.86, 1.06, LZ[t]); V.fx.pop(w.x, w.y, w.z, '#fff4d6', 4, { v: 1.1, up: 1.4 }); } }
         if (dt && mode === 'play' && st.first >= 0 && !fin) { fin = 1; const w = V.w(X0 + LEN, 3.4, 0); V.fx.confetti(w.x, w.y, w.z, 150, 8, { up: 1 }); V.stage.flash(0.35); } if (st.first < 0) fin = 0;
-        const hi = Math.max(bx[0], bx[1]), lo = Math.min(bx[0], bx[1]); gap = U.damp(gap, Math.min(9, hi - lo), 3, dt); cx = hi - (big + gap) / 2 + 0.85; // 畫面中心：從落後那條船的尾巴到領先那條船的龍頭，取中間 V.light(cx, 0, big / 2 + 6); V.world.excite = rest ? 0.12 : res ? 0.9 : st.sprint ? 1 : 0.45;
+        const hi = Math.max(bx[0], bx[1]), lo = Math.min(bx[0], bx[1]); gap = U.damp(gap, Math.min(9, hi - lo), 3, dt); cx = hi - (big + gap) / 2 + 0.85; /* 畫面中心：從落後那條船的尾巴到領先那條船的龍頭，取中間 */ V.light(cx, 0, big / 2 + 6); V.world.excite = rest ? 0.12 : res ? 0.9 : st.sprint ? 1 : 0.45;
       },
       cam(st, mode) { const W = (big + gap + 1.7) / 2 + 0.7, D = Math.max(9.5, W / 0.43), hi = Math.max(bx[0], bx[1]); V.lens(D, 18, 0.25); if (mode === 'result') return V.shot([hi + 6.4, 2.5, 0.5], [hi - 3, 1.15, 0], 44); if (mode === 'title' || mode === 'try') return V.shot([cx + 1.6 + Math.sin(st.t * 0.3) * 0.5, 0.9 + D * 0.3, D * 0.9], [cx, 0.1, 0.9], 30); return V.shot([cx + 1.6, 0.9 + D * 0.38, D * 0.92], [cx - 0.1, 0.5, 0.35], 30); }, names: true, // 長鏡頭從側前方看：兩條船大小才不會差太多。結果畫面從終點門外往回看
       end() { padG.dispose(); padM.forEach(m => m.dispose()); stickG.dispose(); stickM.dispose(); },

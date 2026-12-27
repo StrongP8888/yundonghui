@@ -66,9 +66,9 @@ export class UI {
         fn = H => { f[0].set(two(H.a)); f[1].set(two(H.b)); row.hidden = !H.say; tag.hidden = !H.tag; if (H.tag && tag.textContent !== H.tag) tag.textContent = H.tag; c.tone(H.tone || ''); c.set(H.say || '　', 30); if (H.say !== was) { was = H.say; if (H.tone === 'yel') c.el.animate([{ scale: 1.35 }, { scale: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.8,.5,1)' }); } };
       } else { mid.append(time.el); fn = H => { f[0].set(two(H.a)); f[1].set(two(H.b)); }; }
     }
-    if (first.list) { // 排行榜：H.list = [[選手, '右邊的小字'], …]，已經照名次排好。一人一列，名次變了會滑過去
+    if (first.list) { // 排行榜：H.list = [[選手, '右邊的小字'], …]，已經照名次排好。一人一列，名次變了會滑過去。只列前 8 名，再多會擋到畫面（自己的名次手機上看得到）
       const box = h('ol.rank'), rows = new Map(), f0 = fn; extra.push(box);
-      fn = H => { f0(H); const L = H.list || [], n = L.length, rh = clamp(27 / Math.max(1, n), 1.72, 2.7); if (box.dataset.n !== String(n)) { box.dataset.n = n; box.style.setProperty('--rh', rh + 'rem'); } L.forEach(([p, txt], i) => { let r = rows.get(p); if (!r) { r = { e: h('li.' + TC[p.team], h('i'), h('b', p.name), h('span')), i: -1, t: null }; rows.set(p, r); box.append(r.e); } if (r.i !== i) { r.i = i; r.e.style.transform = `translateY(${i * 100}%)`; r.e.firstChild.textContent = i + 1; } const t = txt == null ? '' : String(txt); if (r.t !== t) { r.t = t; r.e.lastChild.textContent = t; } }); };
+      fn = H => { f0(H); const L = H.list || []; L.forEach(([p, txt], i) => { let r = rows.get(p); if (!r) { r = { e: h('li.' + TC[p.team], h('i'), h('b', p.name), h('span')), i: -1, t: null }; rows.set(p, r); box.append(r.e); } if (r.i !== i) { r.i = i; r.e.style.transform = `translateY(${Math.min(i, 8) * 100}%)`; r.e.style.opacity = i < 8 ? 1 : 0; r.e.firstChild.textContent = i + 1; } const t = txt == null ? '' : String(txt); if (r.t !== t) { r.t = t; r.e.lastChild.textContent = t; } }); };
     }
     this.open('play', ...extra, board); drop(board);
     this.u = (H, left) => { fn(H); const s = Math.max(0, Math.ceil(left)); time.set(two(s)); time.tone(s <= 5 ? 'red' : ''); }; this.u(first, 99);
@@ -95,7 +95,7 @@ export class UI {
   // ───── 選手頭上的名字：太擠就往上疊 ─────
   labels(list, W, H, cap) {
     while (this.pool.length < list.length) { const e = h('div.nm'); this.names.append(e); this.pool.push({ e, k: '', w: 0 }); } const rem = Math.min(W / 100, H / 56.25), done = [];
-    list.sort((a, b) => a.x - b.x).forEach((q, i) => { const o = this.pool[i], p = q.p; if (o.hid) { o.e.style.display = ''; o.hid = false; } const k = `${p.name}|${p.team}|${p.bot || p.on}|${p === cap}`; if (o.k !== k) { o.k = k; o.e.textContent = p.name; o.e.className = 'nm' + (p.team ? ' w' : '') + (p.bot || p.on ? '' : ' off') + (p === cap ? ' cap' : ''); o.w = o.e.offsetWidth; } let y = q.y; for (let n = 0; n < 5; n++) { const hit = done.find(d => Math.abs(d.x - q.x) < (d.w + o.w) / 2 + rem * 0.5 && Math.abs(d.y - y) < rem * 1.7); if (!hit) break; y = hit.y - rem * 1.75; } done.push({ x: q.x, y, w: o.w }); o.e.style.transform = `translate(${(q.x - o.w / 2).toFixed(1)}px, ${(y - rem * 1.6).toFixed(1)}px)`; });
+    list.sort((a, b) => a.x - b.x).forEach((q, i) => { const o = this.pool[i], p = q.p; if (o.hid) { o.e.style.display = ''; o.hid = false; } const k = `${p.name}|${p.team}|${p.bot || p.on}|${p === cap}`; if (o.k !== k) { o.k = k; o.e.textContent = p.name; o.e.className = 'nm' + (p.team ? ' w' : '') + (p.bot ? ' bot' : p.on ? '' : ' off') + (p === cap ? ' cap' : ''); o.w = o.e.offsetWidth; } let y = q.y; for (let n = 0; n < 5; n++) { const hit = done.find(d => Math.abs(d.x - q.x) < (d.w + o.w) / 2 + rem * 0.5 && Math.abs(d.y - y) < rem * 1.7); if (!hit) break; y = hit.y - rem * 1.75; } done.push({ x: q.x, y, w: o.w }); o.e.style.transform = `translate(${(q.x - o.w / 2).toFixed(1)}px, ${(y - rem * 1.6).toFixed(1)}px)`; });
     for (let i = list.length; i < this.pool.length; i++) { const o = this.pool[i]; if (!o.hid) { o.e.style.display = 'none'; o.hid = true; } }
   }
   // 換場：白、紅、藍三面旗掃過去，蓋滿的時候換場景

@@ -14,11 +14,13 @@ import catch_ from './catch.js';
 import homerun from './homerun.js';
 import chairs from './chairs.js';
 import dragon from './dragon.js';
-import stick from './_stick.js';
+import kart from './kart.js';
+import dodge from './dodge.js';
+import gauntlet from './gauntlet.js';
 
 export const SESSIONS = [
   { name: '上午場', games: [tug, simon, toss, stilts, roll, catch_] },
   { name: '下午場', games: [pump, homerun, statues, chairs, rope, dragon, relay] },
-  { name: '競技場', extra: true, mode: 'stick', note: '這一場手機橫著拿。左手搖桿，右手兩顆鍵', games: [stick] },
+  { name: '競技場', extra: true, mode: 'stick', note: '這一場手機橫著拿。左手搖桿，右手兩顆鍵', games: [kart, dodge, gauntlet] },
 ];
 export const GAMES = SESSIONS.flatMap(s => s.games);
