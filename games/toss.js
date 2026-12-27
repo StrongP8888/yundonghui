@@ -1,0 +1,42 @@
+// 丟沙包：像丟東西一樣揮手機，力道剛好才會進自己隊的籃子。每個人離籃子的距離不同，要自己抓力道。
+// 人數少的隊每顆加權，人數不同也能比。沙包軌跡用公式算，不逐格累加，重播時也一樣準。
+const GR = 10.8, AN = (70 * Math.PI) / 180, Y0 = 1.45, RIM = 3.15, HALF = 0.56, CO = Math.cos(AN), SI = Math.sin(AN), vOf = p => 6.05 + 3.4 * p;
+const land = (v, h = RIM) => { const vy = v * SI, d = vy * vy - 2 * GR * (h - Y0); return d < 0 ? -1 : (vy + Math.sqrt(d)) / GR; }; // 落到高度 h 要幾秒
+export default {
+  id: 'toss', name: '丟沙包', tag: '揮手機抓力道', mode: 'swing', secs: 32, time: 'morning', at: '09:40', place: { x: -4, z: 1, ry: 0 }, late: true, // 時間到了，還在空中的沙包照算
+ 
+  how: '像丟東西一樣揮手機。太輕丟不到，太大力會飛過頭',
+  make(env) {
+    const { K, ps, team, rng } = env, n = team.map(t => Math.max(1, t.length)), f = n.map(v => Math.max(n[0], n[1]) / v);
+    const who = ps.map(p => { const i = team[p.team].indexOf(p), d = i % 2 ? 3.05 : 2.25; let lo = 0, hi = 1; for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2, t = land(vOf(m)); if (t < 0 || t * vOf(m) * CO < d) lo = m; else hi = m; } return { d, ideal: hi, c: 0.4 + rng() }; });
+    const st = { t: 0, cnt: [0, 0], fly: [], miss: [], cd: ps.map(() => 0), arm: ps.map(() => 9), hits: ps.map(() => 0), id: 0 };
+    return {
+      st, over: false, who, hud: () => ({ a: st.cnt[0], b: st.cnt[1] }), pad: () => ({ mode: 'swing', big: '丟' }),
+      input(p, ev) { const i = p.i; if (ev.k !== 'swing' || st.cd[i] > 0) return; st.cd[i] = 0.42; st.arm[i] = 0; const v = vOf(ev.p), t = land(v), x = t * v * CO, ok = t > 0 && Math.abs(x - who[i].d) < HALF; st.fly.push({ i, t: 0, v, end: ok ? t : land(v, 0.08), ok, r: rng(), id: st.id++ }); env.note(p, 'throw'); if (!ok) env.fx(p, 'bad', t < 0 || x < who[i].d ? '太輕' : '太大力'); },
+      bot(p, dt) { const w = who[p.i]; w.c -= dt; if (w.c <= 0) { w.c = 0.85 + rng() * 0.7; this.input(p, { k: 'swing', p: K.clamp(w.ideal + K.gauss(rng) * 0.13, 0.05, 1) }); } },
+      update(dt) { st.t += dt; for (let i = 0; i < ps.length; i++) { st.cd[i] -= dt; st.arm[i] += dt; } for (let k = st.fly.length - 1; k >= 0; k--) { const b = st.fly[k]; b.t += dt; if (b.t < b.end) continue; st.fly.splice(k, 1); const p = ps[b.i]; if (b.ok) { st.cnt[p.team]++; st.hits[b.i]++; env.note(p, 'hit'); env.sfx('pop'); env.fx(p, 'good', '進了！'); } else { st.miss.push([b.i, b.v * CO * b.end, b.r]); if (st.miss.length > 26) st.miss.shift(); env.sfx('soft'); } } },
+      score: () => ({ team: [st.cnt[0] * f[0], st.cnt[1] * f[1]], show: st.cnt.map(String), unit: '顆', eps: 0.01, stat: new Map(ps.map((p, i) => [p, st.hits[i]])), statUnit: '顆', statName: '投進' }),
+    };
+  },
+  view(V, game, env) {
+    const { U, T, mx, G } = V, { ps, team } = env, PX = 3.05, PZ = 0.4, n = team.map(t => Math.max(1, t.length));
+    const pos = ps.map((p, i) => { const s = p.team ? 1 : -1, j = team[p.team].indexOf(p), k = n[p.team], a = k === 1 ? (s > 0 ? -22 : -158) : (k === 3 ? (s > 0 ? -48 : -132) : s > 0 ? -62 : -118) + (j - (k - 1) / 2) * (k === 2 ? 68 : k === 3 ? 50 : Math.min(46, 200 / k)) * s, r = (a * Math.PI) / 180, d = game.who[i].d, cx = Math.cos(r), cz = Math.sin(r); return { x: s * PX + cx * d, z: PZ + cz * d, dx: -cx, dz: -cz, ry: Math.atan2(-cx, -cz), px: s * PX }; });
+    V.kit(k => { for (const s of [-1, 1]) { const c = s < 0 ? '#e33b2e' : '#fbf8f0', c2 = s < 0 ? '#a8231a' : '#2456a6', x = s * PX; k.add('gloss', G.cyl(0.075, 0.095, RIM - 0.35, 18), mx(x, (RIM - 0.35) / 2, PZ), c); for (let i = 0; i < 5; i++) k.add('gloss', G.cyl(0.097, 0.099, 0.2, 18), mx(x, 0.4 + i * 0.52, PZ), c2); k.add('gloss', G.lathe([[0.001, 0], [0.62, 0], [0.62, 0.07], [0.5, 0.13], [0.14, 0.17], [0.001, 0.18]], 28), mx(x, 0, PZ), c2); k.add('gloss', G.tor(0.62, 0.05, 12, 40), mx(x, RIM, PZ, Math.PI / 2), c2); for (let r = 1; r < 5; r++) k.add('matte', G.tor(0.62 - r * 0.052, 0.013, 6, 32), mx(x, RIM - r * 0.17, PZ, Math.PI / 2), '#fffdf4'); for (let i = 0; i < 18; i++) { const a = (i / 18) * U.TAU, b = a + (i % 2 ? 0.35 : -0.35), g = new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(Math.cos(a) * 0.61, RIM, Math.sin(a) * 0.61), new T.Vector3(Math.cos((a + b) / 2) * 0.55, RIM - 0.4, Math.sin((a + b) / 2) * 0.55), new T.Vector3(Math.cos(b) * 0.4, RIM - 0.7, Math.sin(b) * 0.4)), 5, 0.012, 5); k.add('matte', g, mx(x, 0, PZ), '#fffdf4'); } k.add('matte', new T.CircleGeometry(0.41, 28).rotateX(-Math.PI / 2), mx(x, RIM - 0.69, PZ), '#e9e2d0'); for (const d of [2.25, 3.05]) k.add('paint', new T.RingGeometry(d - 0.035, d + 0.035, 72).rotateX(-Math.PI / 2), mx(x, 0.02, PZ), '#ffffff'); } });
+    const bagG = (() => { const g = new T.RoundedBoxGeometry(0.23, 0.14, 0.23, 4, 0.06), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.115, y = p.getY(i) / 0.07, z = p.getZ(i) / 0.115, q = Math.abs(x * z), k = 1 + q * 0.2 - (1 - q) * 0.05; p.setXYZ(i, p.getX(i) * k, p.getY(i) * (1.15 - Math.max(x * x, z * z) * 0.62) + 0, p.getZ(i) * k); } g.computeVertexNormals(); return g; })();
+    const bags = ['#e8412f', '#fffaf0'].map((c, t) => { const m = new T.InstancedMesh(bagG, V.toy({ vertexColors: false, color: c, roughness: 0.8, key: 'bag' + t, rim: 0.9, fs: `{ vec3 q = abs(vB); float s = max(step(.108, q.x) * step(q.y, .05), step(.108, q.z) * step(q.y, .05)); diffuseColor.rgb = mix(diffuseColor.rgb, ${t ? 'vec3(.05, .16, .45)' : 'vec3(1., .86, .7)'}, s * .5); }`, vsHead: 'varying vec3 vB;', vs: 'vB = position;', fsHead: 'varying vec3 vB;' }), 120); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; V.add(m); return m; });
+    const A = ps.map(p => V.actor(p)), held = ps.map(p => { const m = V.mesh(bagG, bags[p.team].material); return m; }), v = new T.Vector3(), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), O = new T.Vector3(1, 1, 1), last = [0, 0]; held.forEach((h, i) => { h.material = V.toy({ vertexColors: false, color: ps[i].team ? '#fffaf0' : '#e8412f', roughness: 0.8 }); });
+    const pile = (k, s) => { if (k < 34) { const l = Math.floor(k / 6), a = k * 2.4 + l, r = l === 5 ? 0.1 : 0.12 + (k % 6 ? 0.13 : 0) + (l > 2 ? 0.05 : 0); return [s * PX + Math.cos(a) * r, RIM - 0.61 + l * 0.115, PZ + Math.sin(a) * r, a]; } const q = k - 34, a = q * 1.7; return [s * PX + Math.cos(a) * (0.75 + (q % 5) * 0.09), 0.07 + Math.floor(q / 9) * 0.1, PZ + Math.sin(a) * (0.75 + (q % 5) * 0.09), a]; };
+    V.light(0, 0, 9.5);
+    return {
+      update(st, dt, mode, info = {}) {
+        ps.forEach((p, i) => { const a = A[i], q = pos[i], t = st.arm[i]; a.update(dt); a.at(q.x, 0, q.z, q.ry); if (mode === 'result') { const w = info.win < 0 || info.win === p.team; a.g.rotation.y = 0; w ? a.cheer() : a.slump(); a.face = w ? V.FACE.happy : V.FACE.sad; held[i].visible = false; } else { if (t < 0.36) { a.toss(t / 0.36); a.face = V.FACE.effort; } else { a.hold(); a.face = V.FACE.focus; } held[i].visible = t > 0.3; } a.apply(dt); if (held[i].visible) { a.g.updateMatrixWorld(true); a.hand(-1, v); V.root.worldToLocal(v); held[i].position.copy(v).y += 0.07; held[i].rotation.y = q.ry; } });
+        const c = [0, 0], put = (t, x, y, z, rx, ry, rz) => { if (c[t] < 120) bags[t].setMatrixAt(c[t]++, M.compose(v.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), O)); };
+        for (const b of st.fly) { const p = pos[b.i], d = b.v * CO * b.t; put(ps[b.i].team, p.x + p.dx * d, Y0 + b.v * SI * b.t - (GR * b.t * b.t) / 2, p.z + p.dz * d, b.t * (7 + b.r * 6), b.r * 6, b.t * 5); }
+        for (const [i, d, r] of st.miss) { const p = pos[i]; put(ps[i].team, p.x + p.dx * d, 0.07, p.z + p.dz * d, 0, r * 6, 0); }
+        for (const t of [0, 1]) { for (let k = 0; k < Math.min(st.cnt[t], 80); k++) { const [x, y, z, a] = pile(k, t ? 1 : -1); put(t, x, y, z, 0.2 * Math.sin(k * 3), a, 0.2 * Math.cos(k * 5)); } if (st.cnt[t] > last[t] && mode !== 'replay') { const s = t ? 1 : -1; V.fx.pop(...V.w(s * PX, RIM + 0.05, PZ).toArray(), t ? '#9fd0ff' : '#ff9a7a', 9, { v: 2.4, up: 2 }); } last[t] = st.cnt[t]; bags[t].count = c[t]; bags[t].instanceMatrix.needsUpdate = true; }
+        V.world.excite = mode === 'title' || mode === 'try' ? 0.12 : 0.4 + 0.3 * Math.sin(st.t);
+      },
+      cam(st, mode) { const w = Math.max(...n), D = 10.2 + U.clamp(w - 3, 0, 2) * 1.05; V.lens(D, 14, 0.5); if (mode === 'replay') return V.shot([st.cnt[0] >= st.cnt[1] ? -PX + 1.6 : PX - 1.6, 4.5, 3.4], [st.cnt[0] >= st.cnt[1] ? -PX : PX, 2.9, PZ], 42); if (mode === 'result') return V.shot([0, 1.6, D * 0.96], [0, 1.6, 0], 40); return V.shot([Math.sin(st.t * 0.22) * 0.8, 1.7, D], [0, 2.05, -0.3], 40); }, names: true,
+    };
+  },
+};

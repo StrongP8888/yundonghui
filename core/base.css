@@ -1,0 +1,41 @@
+/* 共用：顏色、字、翻牌、號碼布。大螢幕（ui.css）和手機（pad.css）都吃這一份 */
+:root {
+  --red: #e33b2e; --red-d: #a8241a; --red-l: #ff8375;
+  --white: #faf7f0; --white-d: #cfc8b6;
+  --navy: #17305e; --navy-d: #0d1d3d; --blue: #2456a6;
+  --yel: #ffd23f; --yel-d: #cf9a00;
+  --go: #1f9d57; --go-d: #11693a;
+  --zh: 'YDH', 'Chiron GoRound TC', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  --num: 'YDH Num', Anton, Impact, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--navy); color: var(--navy); font-family: var(--zh); font-weight: 600; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+b, strong { font-weight: 900; }
+
+/* 翻牌：一個字一張卡，上下兩半，換字時上半片翻下來 */
+.flip { display: inline-flex; gap: .07em; font-family: var(--num); font-weight: 400; line-height: 1; perspective: 7em; --cb: var(--navy); --cf: #fff; }
+.flip .c { position: relative; width: .68em; height: 1.2em; flex: none; }
+.flip.zh { font-family: var(--zh); font-weight: 900; } .flip.zh .c { width: 1.16em; height: 1.32em; }
+.flip .c > i { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: var(--cb); color: var(--cf); font-style: normal; backface-visibility: hidden; }
+.flip .t { top: 0; border-radius: .11em .11em 0 0; } .flip .d { bottom: 0; border-radius: 0 0 .11em .11em; }
+.flip .t::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.1), rgba(0,0,0,.12)); }
+.flip .c > i > b { position: absolute; left: 0; right: 0; height: 200%; display: grid; place-items: center; font-weight: inherit; }
+.flip .t > b { top: 0; } .flip .d > b { bottom: 0; }
+.flip .ft { transform-origin: 50% 100%; } .flip .fd { transform-origin: 50% 0; }
+.flip .c::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(1px, .022em); margin-top: max(-1px, -.011em); background: rgba(0,0,0,.42); }
+.flip.red { --cb: var(--red); --cf: #fff; } .flip.white { --cb: #fff; --cf: var(--blue); } .flip.yel { --cb: var(--yel); --cf: var(--navy); } .flip.stop { --cb: #c5221a; --cf: #fff; } .flip.dark { --cb: var(--navy-d); }
+
+/* 號碼布：四個角用別針別住 */
+.bib { position: relative; background: #fffdf8; color: var(--navy); border-radius: .3em; }
+.bib::before, .bib::after { content: ''; position: absolute; left: .55em; right: .55em; height: .42em; pointer-events: none; background: radial-gradient(circle at .21em 50%, #8d979e 0 .1em, #dfe5e8 .11em .19em, transparent .2em) left / .42em 100% no-repeat, radial-gradient(circle at .21em 50%, #8d979e 0 .1em, #dfe5e8 .11em .19em, transparent .2em) right / .42em 100% no-repeat; }
+.bib::before { top: .4em; } .bib::after { bottom: .4em; }
+
+/* 動作圖示 */
+.gest { flex: none; width: 10rem; height: 10rem; border-radius: 50%; background: var(--blue); overflow: hidden; } .gest svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.gest .ph, .gest .mo { transform-box: view-box; transform-origin: 50% 50%; } .gest .mo { opacity: 0; }
+.g-shake .ph { animation: gs .34s linear infinite; } .g-shake .mo { animation: go .34s linear infinite; } @keyframes gs { 0%, 100% { transform: translateY(-11px) rotate(-7deg); } 50% { transform: translateY(12px) rotate(6deg); } } @keyframes go { 0%, 60% { opacity: 1; } 100% { opacity: .2; } }
+.g-swing .ph { transform-origin: 58% 92%; animation: gw 1.5s cubic-bezier(.5,0,.3,1) infinite; } .g-swing .mo { animation: gwo 1.5s linear infinite; } @keyframes gw { 0%, 18% { transform: rotate(52deg); } 42%, 72% { transform: rotate(-46deg); } 100% { transform: rotate(52deg); } } @keyframes gwo { 0%, 26% { opacity: 0; } 36%, 52% { opacity: 1; } 70%, 100% { opacity: 0; } }
+.g-tilt .ph { animation: gt 2.2s ease-in-out infinite; } .g-tilt .mo { opacity: 1; } @keyframes gt { 0%, 100% { transform: rotate(-33deg); } 50% { transform: rotate(33deg); } } .g-still { background: #c5221a; }
+@media (prefers-reduced-motion: reduce) { .gest * { animation: none !important; } .gest .mo { opacity: 1; } }

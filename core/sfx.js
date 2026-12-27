@@ -1,0 +1,63 @@
+// 聲音：音效、觀眾聲、音樂全部即時合成，沒有任何音檔。
+// 音樂：大廳是直笛＋撥弦的原創小調；比賽是奧芬巴哈《天國與地獄》康康舞（1858，公有領域）；閉幕是原創進行曲。
+const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, hz = s => { const m = /^([A-G])(#|b)?(\d)$/.exec(s); return 440 * 2 ** ((N[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 4) * 12 - 9) / 12); };
+const seq = s => s.trim().split(/\s+/).filter(x => x !== '|').map(x => { const [n, d] = x.split(':'); return [n === '-' ? null : n, +(d || 1)]; });
+const CH = { C: ['C3', 'E4', 'G4'], G: ['G2', 'D4', 'F4'], F: ['F2', 'C4', 'A4'], Am: ['A2', 'C4', 'E4'], Dm: ['D3', 'F4', 'A4'], Em: ['E3', 'G4', 'B4'] };
+const SONG = {
+  lobby: { bpm: 112, lead: 'recorder', drum: 'soft', chords: 'C Am F G C Am G C'.split(' '), per: 8, mel: seq('E5:2 G5:2 A5 G5 E5:2 | A4:2 C5 D5 E5:4 | F5:2 A5:2 G5 F5 E5 D5 | D5:3 E5 D5:4 | E5:2 G5:2 A5 G5 E5:2 | C6:2 A5 G5 E5:4 | F5 E5 D5 F5 B4:2 D5:2 | C5:6 -:2') },
+  play: { bpm: 148, lead: 'brass', drum: 'march', chords: 'C G C C G G C G C G C C G G C C F C G C F C G C'.split(' '), per: 4, mel: seq('C5:4 | D5 F5 E5 D5 | G5:2 G5:2 | G5 A5 E5 F5 | D5:2 D5:2 | D5 F5 E5 D5 | C5 C6 B5 A5 | G5 F5 E5 D5 | C5:4 | D5 F5 E5 D5 | G5:2 G5:2 | G5 A5 E5 F5 | D5:2 D5:2 | D5 F5 E5 D5 | C5 G5 D5 E5 | C5:2 C5:2 | A5 A5 C6 A5 | G5:2 E5:2 | F5 E5 D5 F5 | E5:2 C5:2 | A5 A5 C6 A5 | G5 E5 G5 C6 | B5 A5 G5 F5 | E5:2 G5:2') },
+  final: { bpm: 124, lead: 'brass', drum: 'march', chords: 'C F C G C F G C'.split(' '), per: 8, mel: seq('G4 C5 E5 G5:3 E5 G5 | A5:3 F5 A5 C6:3 | G5:3 E5 C5 E5 G5:2 | D5:3 E5 D5:2 G4:2 | G4 C5 E5 G5:3 E5 G5 | A5:3 B5 C6:2 A5:2 | B5 A5 G5 F5 D5:2 B4:2 | C5:3 G4 C5:4') },
+};
+const VOL = 2.1; // 總音量，後面有限幅器擋著不會破
+export class Sfx {
+  constructor() { this.ac = null; this.mute = false; this.song = null; this.want = null; this.heat = 0; }
+  unlock() {
+    try {
+      if (!this.ac) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return; const ac = (this.ac = new C()), cp = ac.createDynamicsCompressor(); cp.threshold.value = -9; cp.ratio.value = 12; cp.attack.value = 0.002; cp.release.value = 0.12; cp.connect(ac.destination); this.out = ac.createGain(); this.out.gain.value = VOL; this.out.connect(cp); this.mus = ac.createGain(); this.mus.gain.value = 0.3; this.mus.connect(this.out); const n = ac.sampleRate * 2, b = (this.nb = ac.createBuffer(1, n, ac.sampleRate)), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = (this.cg = ac.createGain()); s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.5; g.gain.value = 0; s.connect(f).connect(g).connect(this.out); s.start(); this.cf = f; setInterval(() => this.tick(), 60); if (this.want) this.music(this.want); }
+      if (this.ac.state !== 'running') this.ac.resume?.(); globalThis.speechSynthesis?.getVoices();
+    } catch (e) { /* 沒聲音也能玩 */ }
+  }
+  toggle() { this.mute = !this.mute; if (this.out) this.out.gain.setTargetAtTime(this.mute ? 0 : VOL, this.ac.currentTime, 0.05); return this.mute; }
+  crowd(v) { if (this.cg) { const t = this.ac.currentTime; this.cg.gain.setTargetAtTime(0.012 + v * v * 0.1, t, 0.25); this.cf.frequency.setTargetAtTime(650 + v * 900, t, 0.3); } }
+  tone(f, d, o = {}) { const ac = this.ac; if (!ac || this.mute) return; const t = o.when ?? ac.currentTime + (o.at || 0), s = ac.createOscillator(), g = ac.createGain(); s.type = o.type || 'triangle'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d); if (o.det) s.detune.value = o.det; const v = o.v ?? 0.14, a = o.a ?? 0.008; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); if (o.sus) g.gain.setValueAtTime(v * o.sus, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d); let n = s; if (o.lp) { const f2 = ac.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.setValueAtTime(o.lp, t); if (o.lp2) f2.frequency.exponentialRampToValueAtTime(o.lp2, t + d); n.connect(f2); n = f2; } n.connect(g).connect(o.bus || this.out); s.start(t); s.stop(t + d + 0.03); }
+  noise(d, o = {}) { const ac = this.ac; if (!ac || this.mute) return; const t = o.when ?? ac.currentTime + (o.at || 0), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = this.nb; f.type = o.ft || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + d); f.Q.value = o.q || 0.8; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.v ?? 0.2, t + (o.a ?? 0.006)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f).connect(g).connect(o.bus || this.out); s.start(t, Math.random() * 1.2, d + 0.05); }
+  whistle(d = 0.5, at = 0) { for (const f of [2280, 2410]) this.tone(f, d, { type: 'sine', v: 0.1, at, sus: 1 }); for (let i = 0; i < d * 22; i++) this.noise(0.035, { f: 2500, q: 6, v: 0.13, at: at + i / 22 }); }
+  play(n) {
+    const T = (...a) => this.tone(...a), Z = (...a) => this.noise(...a);
+    switch (n) {
+      case 'flip': Z(0.05, { f: 2600, q: 0.7, v: 0.384 }); Z(0.04, { f: 900, v: 0.384, at: 0.045 }); break;
+      case 'drum': T(150, 0.24, { type: 'sine', to: 70, v: 0.63 }); Z(0.05, { f: 700, v: 0.15 }); break;
+      case 'kill': T(120, 0.5, { type: 'sine', to: 46, v: 0.6 }); Z(0.12, { f: 420, v: 0.3 }); Z(0.55, { f: 750, to: 1300, q: 0.9, v: 0.26, a: 0.05 }); T(196, 0.34, { type: 'sawtooth', to: 165, v: 0.07, lp: 1100 }); break;
+      case 'gun': Z(0.5, { f: 1500, to: 220, q: 0.4, v: 0.91 }); T(110, 0.2, { type: 'square', to: 40, v: 0.39 }); break;
+      case 'whistle': this.whistle(0.6); break; case 'red': this.whistle(0.28); this.whistle(0.4, 0.34); break;
+      case 'beep': T(880, 0.12, { v: 0.12 }); T(1175, 0.16, { v: 0.12, at: 0.09 }); break;
+      case 'ready': T(440, 0.3, { type: 'square', v: 0.154, lp: 2000 }); T(440, 0.3, { v: 0.308 }); break;
+      case 'pop': T(520, 0.1, { to: 960, v: 0.44 }); Z(0.04, { f: 3000, v: 0.132 }); break; case 'soft': Z(0.09, { f: 320, v: 0.48 }); break; case 'tick': T(1320, 0.05, { v: 0.312 }); Z(0.03, { f: 4200, v: 0.182 }); break; case 'move': T(700, 0.05, { v: 0.216 }); break;
+      case 'thud': T(130, 0.28, { type: 'sine', to: 48, v: 0.75 }); Z(0.18, { f: 260, v: 0.45 }); break; case 'boost': Z(0.5, { f: 500, to: 3600, q: 1.2, v: 0.48, a: 0.1 }); T(330, 0.35, { to: 990, v: 0.288 }); break;
+      case 'good': T(784, 0.1); T(1175, 0.2, { at: 0.08 }); break; case 'bad': T(300, 0.2, { type: 'sawtooth', to: 140, v: 0.338, lp: 1400 }); break; case 'join': T(523, 0.1); T(784, 0.12, { at: 0.08 }); T(1047, 0.2, { at: 0.16 }); break;
+      case 'boom': Z(0.9, { f: 240, to: 70, q: 0.4, v: 0.88 }); Z(1.1, { f: 5200, q: 0.5, v: 0.11, at: 0.12, a: 0.2 }); break;
+      case 'win': [[523, 0], [523, 0.13], [523, 0.26], [659, 0.39], [784, 0.62], [659, 0.78], [784, 0.94]].forEach(([f, at], i) => { for (const k of [1, 1.26]) T(f * k, i === 6 ? 0.7 : 0.16, { type: 'sawtooth', v: 0.07, at, lp: 2600, sus: 0.8 }); }); Z(1.6, { f: 1500, q: 0.5, v: 0.16, at: 0.15, a: 0.3 }); break;
+      case 'crack': Z(0.07, { f: 2600, q: 0.9, v: 0.75 }); T(620, 0.12, { type: 'square', to: 190, v: 0.3, lp: 2400 }); break; // 球棒打到球
+      case 'whoosh': Z(0.2, { f: 700, to: 2600, q: 1.4, v: 0.22, a: 0.05 }); break;
+      case 'splash': Z(0.34, { f: 3400, to: 600, q: 0.6, v: 0.5 }); Z(0.2, { f: 900, q: 1.5, v: 0.2, at: 0.05 }); break;
+      case 'ding': T(1568, 0.3, { type: 'sine', v: 0.3 }); T(2093, 0.4, { type: 'sine', v: 0.26, at: 0.07 }); break;
+      case 'clap': for (let i = 0; i < 26; i++) Z(0.03, { f: 1400 + Math.random() * 1600, q: 1.2, v: 0.1 + Math.random() * 0.06, at: Math.random() * 1.5 }); break;
+    }
+  }
+  // 搶椅子用：true 暫停音樂、false 接著放、'dip' 假裝要停（頓一下）
+  hold(s) { const ac = this.ac; if (!ac) return; const t = ac.currentTime, g = this.mus.gain, v = this.mv ?? 0.24; g.cancelScheduledValues(t); if (s === 'dip') { if (this.hd == null) { g.setTargetAtTime(v * 0.1, t, 0.03); g.setTargetAtTime(v, t + 0.32, 0.05); } return; } if (s && this.hd == null) { this.hd = t; g.setTargetAtTime(0.0001, t, 0.02); } else if (!s && this.hd != null) { if (this.song) this.song.t0 += t - this.hd; this.hd = null; g.setTargetAtTime(v, t, 0.03); } }
+  // 用瀏覽器內建的語音念出來（有中文語音才念；沒有就算了，畫面上本來就有字）
+  say(text) { try { const S = globalThis.speechSynthesis; if (!S || this.mute || !globalThis.SpeechSynthesisUtterance) return; const vs = S.getVoices(), v = vs.find(x => /zh[-_]TW/i.test(x.lang)) || vs.find(x => /^zh/i.test(x.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 1.25; u.pitch = 1.15; S.cancel(); S.speak(u); } catch (e) { /* 沒有語音也能玩 */ } }
+  music(name, vol = 0.3) { this.want = name; this.mv = vol; this.hd = null; if (!this.ac) return; if (name === this.song?.name) { this.mus.gain.setTargetAtTime(vol, this.ac.currentTime, 0.2); return; } if (!name) { this.song = null; this.mus.gain.setTargetAtTime(0.0001, this.ac.currentTime, 0.15); return; } const s = SONG[name], len = s.mel.reduce((a, m) => a + m[1], 0); let p = 0; const ev = []; for (const [n, d] of s.mel) { if (n) ev.push([p, 'L', n, d]); p += d; } s.chords.forEach((c, i) => { const [b, x, y] = CH[c]; for (let k = 0; k < s.per; k += 2) { const at = i * s.per + k; if (k % 4 === 0) ev.push([at, 'B', b]); else ev.push([at, 'K', x, y]); if (s.drum === 'march') { ev.push([at, k % 4 ? 'S' : 'D']); ev.push([at + 1, 'H']); if (i % 4 === 3 && k === s.per - 2) ev.push([at + 0.5, 'S'], [at + 1.5, 'S']); } else { if (k % 4 === 0) ev.push([at, 'd']); ev.push([at + 1, 'H']); } } }); ev.sort((a, b) => a[0] - b[0]); this.song = { name, s, len, ev, i: 0, loop: 0, t0: this.ac.currentTime + 0.12, sp: 1 }; this.mus.gain.setTargetAtTime(vol, this.ac.currentTime, 0.12); }
+  tempo(k) { const q = this.song; if (!q || !this.ac || q.sp === k) return; const e = 30 / q.s.bpm, now = this.ac.currentTime, pos = (now - q.t0) / (e / q.sp); q.sp = k; q.t0 = now - pos * (e / k); }
+  tick() {
+    const q = this.song, ac = this.ac; if (!q || this.mute || this.hd != null || ac.state !== 'running') return; const e = 30 / q.s.bpm / q.sp; let guard = 0; if (ac.currentTime - (q.t0 + (q.loop * q.len + (q.ev[q.i]?.[0] || 0)) * e) > 1) { q.t0 = ac.currentTime + 0.1; q.i = 0; q.loop = 0; } // 分頁切走再回來，從頭接
+    while (guard++ < 60) { const v = q.ev[q.i], when = q.t0 + (q.loop * q.len + v[0]) * e; if (when > ac.currentTime + 0.22) break; this.note(v, when, e, q.s.lead); if (++q.i >= q.ev.length) { q.i = 0; q.loop++; } }
+  }
+  note([, k, a, b], w, e, lead) {
+    const o = { when: w, bus: this.mus }; if (k === 'L') { const f = hz(a), d = Math.max(0.09, b * e * 0.92); if (lead === 'recorder') { this.tone(f, d, { ...o, type: 'sine', v: 0.22, a: 0.03, sus: 0.85, det: Math.sin(w * 3) * 9 }); this.tone(f * 2, d, { ...o, type: 'sine', v: 0.06, a: 0.03 }); this.noise(d * 0.6, { ...o, f: f * 2, q: 3, v: 0.03, a: 0.02 }); } else { for (const x of [-7, 6]) this.tone(f, d, { ...o, type: 'sawtooth', v: 0.15, a: 0.012, lp: 3200, lp2: 1100, det: x, sus: 0.7 }); this.tone(f / 2, d, { ...o, type: 'square', v: 0.045, lp: 1400 }); } }
+    else if (k === 'B') this.tone(hz(a), e * 1.5, { ...o, type: 'triangle', v: 0.42 }); else if (k === 'K') for (const n of [a, b]) this.tone(hz(n), e * 0.8, { ...o, type: lead === 'recorder' ? 'triangle' : 'square', v: lead === 'recorder' ? 0.16 : 0.055, lp: 2200 });
+    else if (k === 'D' || k === 'd') this.tone(120, 0.14, { ...o, type: 'sine', to: 48, v: k === 'D' ? 0.5 : 0.28 }); else if (k === 'S') this.noise(0.11, { ...o, f: 1900, q: 0.6, v: 0.24 }); else this.noise(0.035, { ...o, f: 7600, q: 1, v: 0.06 });
+  }
+}

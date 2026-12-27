@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../assets/fonts.css"><style>html,body{margin:0;background:#222}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { Stage, T } from '../core/stage.js'; import { World } from '../core/world.js'; import { Fx } from '../core/fx.js'; import { SetKit } from '../core/set.js'; import { loadGlyphs } from '../core/geo.js'; import { defaultLook } from '../core/actor.js'; import * as U from '../core/util.js'; import { GAMES } from '../games/index.js';
+await document.fonts.load('900 40px "YDH"', '手機'); await document.fonts.load('40px "YDH Num"', '1'); await loadGlyphs(); window.devicePixelRatio = 1;
+const stage = new Stage(document.getElementById('c'), { q: 'high', keep: true }); stage.fit(1280, 720); const world = new World(stage), fx = new Fx(stage); stage.onTime = p => world.time(p); const H = { stage, world, fx }; let V = null;
+window.go = o => {
+  V?.view?.end?.(); V?.dispose(); fx.clear(); world.arch.visible = false; stage.tint(0); const mod = GAMES.find(g => g.id === o.id), ps = []; o.n.forEach((n, t) => { for (let i = 0; i < n; i++) ps.push({ team: t, bot: true }); }); ps.sort((a, b) => 0); ps.forEach((p, i) => Object.assign(p, { i, num: i + 1, look: defaultLook(i), name: '選手' + (i + 1) }));
+  const env = { ps, team: [0, 1].map(t => ps.filter(p => p.team === t)), rng: U.rng32(o.seed || 5), K: U, sfx() {}, fx() {}, note() {}, pads() {} }, g = mod.make(env); stage.time(mod.time); V = new SetKit(H, mod); stage.split(!!mod.split); const w = (V.view = mod.view(V, g, env)); const dt = 1 / 60; let n = 0; const mode = o.mode || 'play';
+  for (let t = 0; t < o.t; t += dt) { for (const p of ps) g.bot(p, dt); g.update(dt); if (o.t - t < 1.2) { w.update(g.st, dt, mode, { win: o.win ?? 0 }); V.finish(dt); fx.update(dt); if (mod.split) for (const t2 of [0, 1]) { const c = w.cam(g.st, mode, t2); [stage.dir, stage.dir2][t2].cut(c); } n++; } if (o.stop && o.stop(g.st)) break; }
+  if (mod.split) for (const t2 of [0, 1]) { const d = [stage.dir, stage.dir2][t2]; d.hand = 0; d.cut(w.cam(g.st, mode, t2)); d.apply(); } else { stage.dir.hand = 0; stage.dir.cut(w.cam(g.st, mode)); stage.dir.apply(); }
+  for (let i = 0; i < 40; i++) { stage.step(dt); world.update(dt); } stage.aspect(); stage.draw(); const e = stage.r.getContext().getError(); return { calls: stage.r.info.render.calls, tris: stage.r.info.render.triangles, e, hud: JSON.stringify(g.hud()).slice(0, 120) };
+};
+window.stage = stage; window.world = world; window.ready = 1;
+</script>
+<script type="module">
+window.stats = () => { const m = {}; window.stage.scene.traverse(o => { if (!o.isMesh || !o.visible) return; const g = o.geometry, n = ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? g.instanceCount : 1); const k = (o.name || o.type) + (o.castShadow ? '*' : ''); m[k] = (m[k] || 0) + Math.round(n); }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 12); };
+</script>

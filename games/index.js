@@ -1,0 +1,21 @@
+// 節目單。一場（上午場、下午場…）最多放 7 項，順序就是當天的賽程；大螢幕的節目單一場一頁。
+// 加新項目：在 games/ 放一個檔，這裡加一行 import、放進某一場的陣列，再跑一次 python3 tools/fonts.py 補字。做法看 docs/NEW_GAME.md
+import tug from './tug.js';
+import toss from './toss.js';
+import roll from './roll.js';
+import pump from './pump.js';
+import statues from './statues.js';
+import rope from './rope.js';
+import relay from './relay.js';
+import simon from './simon.js';
+import stilts from './stilts.js';
+import catch_ from './catch.js';
+import homerun from './homerun.js';
+import chairs from './chairs.js';
+import dragon from './dragon.js';
+
+export const SESSIONS = [
+  { name: '上午場', games: [tug, simon, toss, stilts, roll, catch_] },
+  { name: '下午場', games: [pump, homerun, statues, chairs, rope, dragon, relay] },
+];
+export const GAMES = SESSIONS.flatMap(s => s.games);

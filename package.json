@@ -1,0 +1,23 @@
+{
+  "name": "yundonghui",
+  "version": "0.3.0",
+  "description": "手機當體感手把的多人 3D 運動會",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node tests/logic.mjs"
+  },
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@fontsource/anton": "^6.0.0",
+    "@fontsource/chiron-goround-tc": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.5",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0"
+  }
+}

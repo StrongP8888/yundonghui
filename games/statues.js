@@ -1,0 +1,47 @@
+// 木頭人：裁判趴在樹上唸「一二三木頭人」時搖手機前進；一回頭（紅燈）手機就要完全不動，動了會被抓、退後幾步。
+// 每個人各跑各的，隊伍分數＝全隊每個人成績的平均。手把畫面也會變紅變綠，不用一直盯著電視。
+const CHANT = [...'一二三木頭人'];
+export default {
+  id: 'statues', name: '木頭人', tag: '紅燈不能動', mode: 'shake', secs: 50, time: 'afternoon', at: '14:20', place: { x: -5, z: 0, ry: -Math.PI / 2 }, liftIn: 0.0,
+  how: '裁判唸口訣時用力搖前進，他一回頭，手機就要完全不動',
+  make(env) {
+    const { K, ps, team, rng } = env, n = team.map(t => Math.max(1, t.length)), Z = () => ps.map(() => 0);
+    const st = { t: 0, red: false, lt: 0, dur: 2.6, cyc: 0, rank: 0, end: 0, d: Z(), stun: Z(), done: Z(), caught: ps.map(() => -1), mv: Z(), flash: Z(), pose: ps.map((_, i) => i % 6), wob: Z() }, bt = ps.map(() => ({ r: 6 + rng() * 2.2, c: rng(), rd: 0.3 }));
+    const grace = p => 0.5 + Math.min(0.35, (p.rtt || 0) / 1000), val = i => (st.done[i] ? 1 + 0.5 * 0.6 ** (st.done[i] - 1) : st.d[i]); // 紅燈剛亮的緩衝：人的反應＋這支手機的網路延遲
+    const nab = p => { const i = p.i; if (st.done[i] || st.caught[i] === st.cyc) return; st.caught[i] = st.cyc; st.d[i] = Math.max(0, st.d[i] - 0.16); st.stun[i] = 1.4; st.flash[i] = 1.2; env.sfx('bad'); env.fx(p, 'bad', '被抓到！'); env.note(p, 'caught'); env.pads(); };
+    return {
+      st, get over() { return st.end > 0 && st.t >= st.end; }, hud: () => ({ chant: st.red ? null : [CHANT, Math.min(6, Math.ceil((st.lt / st.dur) * 6.4))], red: st.red, a: team[0].filter(p => st.done[p.i]).length, b: team[1].filter(p => st.done[p.i]).length }),
+      pad(p) { const i = p.i; if (st.done[i]) return { mode: 'idle', big: '到', tone: 'win', hint: `第 ${st.done[i]} 個到！幫隊友加油` }; if (st.stun[i] > 0) return { mode: 'idle', big: '退', tone: 'stop', hint: '被抓到，退後幾步' }; return st.red ? { mode: 'still', big: '定', tone: 'stop', hint: '手機不要動！' } : { mode: 'shake', big: '衝', tone: 'go', hint: '用力搖，往前衝' }; },
+      input(p, ev) { const i = p.i; if (ev.k !== 'shake' || st.done[i] || st.stun[i] > 0) return; if (st.red) { st.wob[i] = 1; if (st.lt > grace(p)) nab(p); return; } st.d[i] += 0.0122 * (0.6 + 0.4 * ev.p); st.mv[i] = 0.28; env.note(p, 'shake'); if (st.d[i] >= 1) { st.d[i] = 1; st.done[i] = ++st.rank; env.sfx('good'); env.fx(p, 'good', st.rank === 1 ? '第一個到！' : '到了！'); if (st.rank === 1) env.note(p, 'first'); env.pads(); } },
+      analog(p, a) { if (!st.red) return; st.wob[p.i] = Math.max(st.wob[p.i], a.n * 0.8); if (st.lt > grace(p) && a.n > 0.7) nab(p); },
+      bot(p, dt) { const i = p.i, b = bt[i]; if (st.done[i] || st.stun[i] > 0 || (st.red && st.lt > b.rd)) return; if ((b.c -= dt * b.r) <= 0) { b.c += 1; this.input(p, { k: 'shake', p: 0.4 + rng() * 0.4 }); } },
+      update(dt) {
+        st.t += dt; st.lt += dt; let w = false; for (let i = 0; i < ps.length; i++) { if (st.stun[i] > 0 && (st.stun[i] -= dt) <= 0) w = true; st.mv[i] -= dt; st.flash[i] -= dt; st.wob[i] *= Math.exp(-dt * 5); }
+        if (st.lt >= st.dur) { st.lt = 0; w = true; if (!st.red) { st.red = true; st.dur = 1.8 + rng() * 0.9; env.sfx('red'); for (let i = 0; i < ps.length; i++) { bt[i].rd = Math.max(0.1, 0.36 + K.gauss(rng) * 0.13); st.pose[i] = Math.floor(rng() * 6); } } else { st.red = false; st.cyc++; st.dur = 1.9 + rng() * 2; env.sfx('beep'); } }
+        if (w) env.pads(); if (!st.end && st.done.every(Boolean)) st.end = st.t + 1.2;
+      },
+      score() { const s = [0, 0], stat = new Map(); ps.forEach((p, i) => { stat.set(p, Math.round(val(i) * 100)); s[p.team] += val(i); }); const v = [0, 1].map(t => (s[t] / n[t]) * 100); return { team: v, show: v.map(x => String(Math.round(x))), unit: '分', eps: 0.5, stat, statUnit: '分', statName: '拿下' }; },
+    };
+  },
+  view(V, game, env) {
+    const { U, T, mx, G } = V, { ps } = env, N = ps.length, sp = U.clamp(9.6 / N, 0.74, 1.35), Z0 = -9, Z1 = 2.4, X = i => (i - (N - 1) / 2) * sp - 0.7, edge = Math.max(3.2, (N * sp) / 2), JX = edge - 0.55, order = [...ps].sort((a, b) => a.i - b.i); let look = 0;
+    V.kit(k => { k.add('paint', new T.PlaneGeometry(edge * 2 + 1.4, 0.16).rotateX(-Math.PI / 2), mx(-0.7, 0.02, Z0 - 0.5), '#ffffff'); const m = Math.round((edge * 2 + 1.4) / 0.4); for (let a = 0; a < 2; a++) for (let b = 0; b < m; b++) k.add('paint', new T.PlaneGeometry(0.4, 0.3).rotateX(-Math.PI / 2), mx(-0.7 - (m * 0.4) / 2 + (b + 0.5) * 0.4, 0.02, Z1 + 0.35 + a * 0.3), (a + b) % 2 ? '#1f1f24' : '#ffffff'); for (let i = 0; i <= N; i++) for (let q = 0; q < 10; q++) k.add('paint', new T.PlaneGeometry(0.05, 0.55).rotateX(-Math.PI / 2), mx(X(i) - sp / 2, 0.02, Z0 + 0.3 + q * 1.15), '#eef3e4'); });
+    V.kit(k => k.at(mx(JX + 0.3, 0, Z1 + 1.75, 0, -0.35), z => { // 厚紙板做的道具樹，後面有木架撐著
+      const crown = new T.Shape(); for (let i = 0; i <= 60; i++) { const a = (i / 60) * U.TAU, r = 1.12 + 0.13 * Math.abs(Math.sin(a * 4.5)); i ? crown.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.92) : crown.moveTo(Math.cos(a) * r, Math.sin(a) * r * 0.92); } const c = new T.ExtrudeGeometry(crown, { depth: 0.09, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 }); z.add('matte', c, mx(0, 2.75, 0), '#5fae48'); z.add('matte', c, mx(0, 2.75, -0.03, 0, 0, 0, 1.05), '#c79a63'); for (const [x, y, s] of [[-0.4, 3.05, 0.3], [0.35, 2.6, 0.24], [0.15, 3.3, 0.18]]) z.add('matte', G.cyl(s, s, 0.02, 24), mx(x, y, 0.125, Math.PI / 2), '#82cb62'); for (const [x, y] of [[-0.62, 2.6], [0.62, 3.0], [-0.05, 2.35]]) z.add('gloss', G.cyl(0.12, 0.12, 0.03, 20), mx(x, y, 0.13, Math.PI / 2), '#e8412f'); z.add('matte', G.box(0.5, 1.95, 0.09, 0.03), mx(0, 0.97, 0.04), '#a5713f'); z.add('matte', G.box(0.09, 2.3, 0.09, 0.02), mx(0, 1.05, -0.52, 0.42), '#d9b27c'); z.add('matte', G.box(1.2, 0.1, 0.5, 0.03), mx(0, 0.05, 0), '#d9b27c');
+    }));
+    const A = ps.map(p => V.actor(p)), J = V.npc({ h: 8, s: 0, c: 0, a: 7 }); J.g.scale.setScalar(1.28); V.light(0, -3.5, 13.5);
+    const beam = V.mesh(new T.ConeGeometry(3.4, 15, 28, 1, true).translate(0, -7.5, 0), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float h; varying vec3 n, v; void main(){ h = -position.y / 15.; vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float h; varying vec3 n, v; uniform float k; void main(){ float e = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(1., .26, .16) * pow(e, 2.4) * smoothstep(1., .25, h) * smoothstep(0., .06, h) * k * .42, 1.); }' }), { cast: false }); beam.receiveShadow = false; beam.frustumCulled = false; const dn = new T.Vector3(0, -1, 0), dv = new T.Vector3();
+    return {
+      update(st, dt, mode, info = {}) {
+        const rest = mode === 'title' || mode === 'try';
+        order.forEach((p, k) => { const i = p.i, a = A[i], x = X(k), z = U.lerp(Z0, Z1 + 0.9, st.d[i]), dn1 = st.done[i]; a.update(dt); a.at(x, 0, st.stun[i] > 0 ? U.damp(a.g.position.z, z, 5, dt) : z, 0);
+          if (mode === 'result') { a.g.position.z = Z1 - 1.4; const w = info.win < 0 || info.win === p.team; w ? a.cheer() : a.slump(); a.face = w ? V.FACE.happy : V.FACE.sad; } else if (rest) { a.idle(); a.face = V.FACE.focus; } else if (dn1) { a.cheer(5.5); a.face = V.FACE.happy; } else if (st.stun[i] > 0) { st.stun[i] > 1.0 ? a.shock() : a.run(st.t * 16, 0.6, -0.1); a.face = st.stun[i] > 1.0 ? V.FACE.shock : V.FACE.dizzy; if (dt && env.rng() < 0.2) V.fx.dust(...V.w(x, 0.02, a.g.position.z).toArray(), 1); } else if (st.red) { a.freeze(st.pose[i], st.wob[i]); a.face = st.wob[i] > 0.35 ? V.FACE.shock : V.FACE.idle; a.blink = 1; } else if (st.mv[i] > 0) { a.run(st.t * 19 + i, 0.95); a.face = V.FACE.effort; } else { a.idle(0.4); a.face = V.FACE.focus; } a.apply(dt); });
+        const red = st.red && !rest && mode !== 'result'; look = U.damp(look, red ? 1 : 0, red ? 16 : 7, dt); J.update(dt); J.at(JX, 0, Z1 + 1.05, look * -Math.PI * 0.86); if (mode === 'result') { J.at(JX, 0, Z1 + 1.05, -Math.PI); J.cheer(4); J.face = 3; } else if (look > 0.5) { J.z().j(6, -1.45, 0.1, -0.15).j(3, -0.1, 0, 0.75).j(4, -1.7).j(1, 0.16).j(2, -0.02, Math.sin(st.t * 2.4) * 0.35).j(9, 0, 0, 0.16).j(12, 0, 0, -0.16); J.kk = 20; J.face = V.FACE.focus; } else { J.z().j(3, -2.25, 0, -0.38).j(6, -2.25, 0, 0.38).j(4, -0.95, 0, -0.3).j(7, -0.95, 0, 0.3).j(1, 0.12, Math.sin(st.t * 3) * 0.08).j(2, 0.2, Math.sin(st.t * 3) * 0.12); J.kk = 14; J.face = 1; } J.apply(dt);
+        const u = beam.material.uniforms.k; u.value = U.damp(u.value, red && st.lt > 0.25 ? 1 : 0, 12, dt); beam.visible = u.value > 0.02; if (beam.visible) { beam.position.set(JX - 0.1, 1.75, Z1 + 0.7); beam.quaternion.setFromUnitVectors(dn, dv.set(-JX * 0.55 + Math.sin(st.t * 1.9) * edge * 0.75 - JX * 0.35, -1.5, -11).normalize()); }
+        V.stage.tint(red ? 0.5 : 0, [1, 0.5, 0.46]); V.world.excite = red ? 0 : rest ? 0.12 : 0.55; if (red && st.lt < dt * 1.5 && mode === 'play') V.dir.shake(0.7);
+      },
+      cam(st, mode) { V.lens(mode === 'result' ? 7 : 11, 26, 0.35); const w = Math.max(0, edge - 4.2); if (mode === 'try') return V.shot([-0.7 + Math.sin(st.t * 0.3) * 0.5, 1.35, Z0 + 7.2 + w * 1.3], [-0.7, 1.05, Z0], 40); if (mode === 'result') return V.shot([-0.4, 1.6, Z1 + 6.4 + w * 1.3], [-0.3, 1.2, Z1 - 1.4], 40); if (mode === 'replay') return V.shot([-3.4, 1.0, Z1 + 3.2], [0.5, 0.8, Z1 - 5], 46); return V.shot([-0.6 + Math.sin(st.t * 0.2) * 0.4, 2.2 + w * 0.25, Z1 + 7.7 + w * 1.5], [-0.1, 1.2, Z1 - 3.6], 42); }, names: true,
+      end() { V.stage.tint(0); },
+    };
+  },
+};
