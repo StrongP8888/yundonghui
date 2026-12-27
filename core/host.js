@@ -9,7 +9,7 @@ import { Sfx } from './sfx.js';
 import { defaultLook, LOOKS } from './actor.js';
 import * as U from './util.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 const MAXP = 16, HIST = 100, FAST = hasq('fast'), MAN = hasq('manual'); // 測試用。fast：縮短開場、倒數、結果；manual：時鐘停住，由 __ydh.run(秒) 推進
 const DUR = FAST ? { min: 0.5, max: 1.2, set: 0.25, go: 0.6, outro: 0.4, result: 1.2, final: 9e9 } : { min: 5.2, max: 16, set: 1.15, go: 2.3, outro: 1.7, result: 10, final: 9e9 };
 const BOTS = ['電腦甲', '電腦乙', '電腦丙', '電腦丁', '電腦戊', '電腦己', '電腦庚', '電腦辛'], $ = s => document.querySelector(s);
@@ -47,8 +47,9 @@ function onMsg(p, m) {
   if (m.t === 'ev') {
     if (m.k === 'tap') { if (p === cap()) capAct(String(m.b)); return; }
     if (m.k === 'a' || m.k === 'b') { const d = m.d ? 1 : 0, bit = m.k === 'a' ? 1 : 2; p.an.b = d ? p.an.b | bit : p.an.b & ~bit; if (!here || !STICK()) return; if (S.phase === 'play') S.game.input(p, { k: m.k, d }); else if (S.phase === 'intro' && d) { hop(p); tried(p, 0.5); } return; } // 搖桿模式的兩顆鍵：按下 d=1、放開 d=0
+    if (m.k === 'pull') { const ev = { k: 'pull', x: U.clamp(+m.x || 0, -1, 1), y: U.clamp(+m.y || 0, -1, 1), p: U.clamp(+m.p || 0, 0, 1) }; if (!here) return; if (S.phase === 'play') S.game.input(p, ev); else if (S.phase === 'intro' && S.mod.mode === 'pull') { hop(p); tried(p, 1); } return; } /* 拉模式放開的那一下：x、y 是方向（右正、上正），p 是力道 */
     if (m.k !== 'shake' && m.k !== 'swing') return; const ev = { k: m.k, p: U.clamp(+m.p || 0, 0, 1) };
-    if (S.phase === 'play') { if (here) S.game.input(p, ev); } else if (S.phase === 'intro' && here) { hop(p); if (S.mod.mode !== 'tilt' && !STICK()) tried(p, S.mod.mode === 'swing' ? 1 : 0.34); } else if (S.phase === 'lobby') { if (hop(p)) sfx.play('pop'); }
+    if (S.phase === 'play') { if (here) S.game.input(p, ev); } else if (S.phase === 'intro' && here) { hop(p); if (S.mod.mode !== 'tilt' && S.mod.mode !== 'pull' && !STICK()) tried(p, S.mod.mode === 'swing' ? 1 : 0.34); } else if (S.phase === 'lobby') { if (hop(p)) sfx.play('pop'); }
   } else if (m.t === 'an') {
     if (m.x != null) p.an.x = U.clamp(+m.x || 0, -1, 1); if (m.y != null) p.an.y = U.clamp(+m.y || 0, -1, 1); if (m.n != null) p.an.n = U.clamp(+m.n || 0, 0, 1); if (m.b != null) p.an.b = m.b & 3;
     if (S.phase === 'play' && here) S.game.analog?.(p, p.an); else if (S.phase === 'intro' && here && S.mod.mode === 'tilt') { const s = p.an.x > 0.4 ? 1 : p.an.x < -0.4 ? -1 : 0; if (s && s !== p.ts) { p.ts = s; hop(p); tried(p, 0.5); } }
