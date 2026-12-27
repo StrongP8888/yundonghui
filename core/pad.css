@@ -45,4 +45,23 @@ body { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; 
 .sheet { position: absolute !important; inset: 0; background: rgba(13,29,61,.6); display: flex; align-items: flex-end; } .sheet > div { width: 100%; background: #fffdf8; color: var(--navy); border-radius: 1.4rem 1.4rem 0 0; padding: 1.5rem 1.3rem max(1.4rem, env(safe-area-inset-bottom)); display: grid; gap: 1.1rem; text-align: left; } .sheet h2 { font-size: 1.5rem; font-weight: 900; } .sheet p { font-size: .95rem; } .seg { display: flex; background: #ebe5d8; border-radius: .8rem; padding: .25rem; } .seg button { flex: 1; font-weight: 900; padding: .75rem .3rem; border-radius: .6rem; } .seg button.on { background: var(--navy); color: #fff; } .sheet .row { display: grid; gap: .45rem; } .sheet .two { display: flex; gap: .7rem; } .sheet .two button { flex: 1; font-weight: 900; padding: .9rem; border-radius: .8rem; background: #ebe5d8; }
 .meter { width: 100%; max-width: 22rem; display: grid; gap: .8rem; text-align: left; } .meter div { background: #fffdf8; color: var(--navy); border-radius: .8rem; padding: .8rem 1rem; display: flex; align-items: baseline; gap: .6rem; } .meter b { margin-left: auto; font: 400 2.2rem/1 var(--num); }
 @media (orientation: landscape) and (max-height: 500px) { html { font-size: min(2.05vw, 3.1vh); } }
+/* 搖桿模式：手機橫拿。左半邊是搖桿（手指按哪裡，搖桿就長在哪裡），右邊兩顆鍵：黃色大顆是 A，深藍小顆是 B */
+html.land { font-size: min(2.05vw, 3.1vh); } html.land #pad { padding: max(.8rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right)) max(.8rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left)); }
+@media (orientation: portrait) { /* 手機鎖住直向也沒關係：整個畫面自己轉 90 度，手機頂端朝左拿 */
+  html.land { font-size: min(2.05vh, 3.1vw); }
+  html.land #pad { inset: auto; left: 50%; top: 50%; width: 100vh; width: 100dvh; height: 100vw; transform: translate(-50%, -50%) rotate(90deg); padding: max(.8rem, env(safe-area-inset-right)) max(1.2rem, env(safe-area-inset-bottom)) max(.8rem, env(safe-area-inset-left)) max(1.2rem, env(safe-area-inset-top)); }
+}
+html.land .cmd { font-size: 10.5rem; } html.land #main { gap: .7rem; } html.land #foot { max-width: 24rem; } html.land .big { font-size: 1.4rem; padding: .8rem 1rem .85rem; }
+#pad[data-mode='stick'] #main { display: block; position: relative; } #pad[data-mode='stick'] > #foot { position: absolute; left: 50%; bottom: max(.9rem, env(safe-area-inset-bottom)); width: 21rem; transform: translateX(-50%); z-index: 2; }
+.gs { position: absolute; left: 50%; top: 0; width: 25rem; transform: translateX(-50%); display: grid; justify-items: center; gap: .5rem; pointer-events: none; z-index: 1; } html.land .gs .cmd { font-size: 5.6rem; } .gs .hint { font-size: 1.3rem; line-height: 1.35; max-width: 18em; }
+.gp { position: absolute; inset: 0; display: flex; gap: 1rem; touch-action: none; } .gp * { touch-action: none; }
+.sz { position: relative; flex: 1.12; border-radius: 1.8rem; background: rgba(13,29,61,.1); } #pad[data-team='1'] .sz { background: rgba(36,86,166,.1); }
+.sb, .sk { position: absolute; left: 36%; top: 60%; border-radius: 50%; pointer-events: none; }
+.sb { width: 12rem; height: 12rem; margin: -6rem 0 0 -6rem; background: rgba(13,29,61,.26); box-shadow: inset 0 0 0 .32rem rgba(255,255,255,.6); } .sz.on .sb { background: rgba(13,29,61,.4); }
+.sk { width: 6rem; height: 6rem; margin: -3rem 0 0 -3rem; background: radial-gradient(circle at 35% 30%, #fff 0 14%, #fffdf8 34%, #d9d2c2); box-shadow: 0 .4rem 0 rgba(13,29,61,.4); will-change: transform; }
+.gb { position: relative; flex: 1; } .gb button { position: absolute; border-radius: 50%; display: grid; place-items: center; font-weight: 900; line-height: 1; white-space: nowrap; }
+.ba { right: .6rem; bottom: 1.2rem; width: 11rem; height: 11rem; font-size: 3.1rem; background: var(--yel); color: var(--navy); border: .32rem solid var(--navy); box-shadow: 0 .6rem 0 var(--navy-d); }
+.bb { right: 12.6rem; bottom: 8rem; width: 8.6rem; height: 8.6rem; font-size: 2.5rem; background: var(--navy); color: #fff; border: .32rem solid #fffdf8; box-shadow: 0 .55rem 0 var(--navy-d); }
+.gb button.on { transform: translateY(.42rem); box-shadow: 0 .14rem 0 rgba(13,29,61,.55); filter: brightness(1.12); } .gb button[hidden] { display: none; }
+
 @media (prefers-reduced-motion: reduce) { .card.hop { animation: none; } }

@@ -1,6 +1,7 @@
 // 手機手把：加入房間、讀感測器、照主機指定的模式送出動作。畫面只有一個原則：不用低頭細看，餘光看顏色就知道要幹嘛。
 // 主機用 {t:'pad', mode, title, big, hint, tone, btns…} 告訴手把現在要做什麼：
-//   lobby 大廳｜menu 選項目｜shake 搖｜swing 揮｜tilt 傾斜｜still 不能動｜idle 等待｜cert 獎狀
+//   lobby 大廳｜menu 選項目｜shake 搖｜swing 揮｜tilt 傾斜｜still 不能動｜idle 等待｜cert 獎狀｜stick 搖桿（左手搖桿＋右手 A、B 兩顆鍵，手機橫拿）
+//   land: true 表示這個項目全程橫拿：直向的手機會把整個畫面轉 90 度（不管有沒有鎖定旋轉都一樣）
 import { PadNet, PROTO, cleanCode, qparam, netMode } from './net.js';
 import { Motion, SENS, isIOS, askMotion, primeMotion } from './motion.js';
 import { h, on, Flip, gesture, VERB } from './parts.js';
@@ -22,6 +23,26 @@ const WANT = { shake: 1, lobby: 1, still: 1, any: 1 }; // any：搖、揮、傾�
 M.on.shake = p => { S.en = Math.min(1, S.en + 0.16 + p * 0.1); if (S.view === 'play' && !S.touch && WANT[S.pad.mode]) { send({ t: 'ev', k: 'shake', p: r2(p) }); hop(); } };
 M.on.swing = p => { if (S.pad.mode === 'swing' || S.view === 'test') S.en = Math.max(S.en, 0.25 + p * 0.75); if (S.view === 'play' && !S.touch && (S.pad.mode === 'swing' || S.pad.mode === 'any')) { send({ t: 'ev', k: 'swing', p: r2(p) }); buzz(20); } };
 setInterval(() => { if (S.view !== 'play' || !S.link) return; const m = S.pad.mode; if (m === 'tilt') send({ t: 'an', x: r2(S.touch ? S.tx : M.tilt) }); else if (m === 'still') send({ t: 'an', n: S.touch ? (Date.now() - S.tap < 250 ? 1 : 0) : r2(M.takeNoise()) }); else if (m === 'any') send({ t: 'an', x: r2(S.touch ? S.tx : M.tilt), n: S.touch ? (Date.now() - S.tap < 250 ? 1 : 0) : r2(M.takeNoise()) }); }, 66); // 連續量一秒送 15 次
+// ───────── 搖桿模式：左半邊哪裡按下去，搖桿就長在哪裡；右半邊兩顆鍵。x 右正、y 上正，都是 -1～1 ─────────
+const ST = { id: -1, x: 0, y: 0, a: 0, b: 0, sent: '', at: 0, kb: new Set(), base: null, knob: null, zone: null, bA: null, bB: null, px: 0, py: 0 }, SR = 3.4; // SR：搖桿推到底的距離（rem）
+const rot = () => document.documentElement.classList.contains('land') && innerHeight > innerWidth; // 直向的手機：畫面被轉了 90 度，手指的方向也要跟著轉
+function stickSet(x, y) { const l = Math.hypot(x, y), d = 0.14, k = l < d ? 0 : Math.min(1, (l - d) / (1 - d)) / (l || 1); ST.x = r2(x * k); ST.y = r2(y * k); if (ST.knob) ST.knob.style.transform = `translate(${(ST.x * SR).toFixed(2)}rem, ${(-ST.y * SR).toFixed(2)}rem)`; }
+function stickBtn(k, d) { if (ST[k] === d) return; ST[k] = d; (k === 'a' ? ST.bA : ST.bB)?.classList.toggle('on', !!d); if (S.view === 'play' && S.pad.mode === 'stick') send({ t: 'ev', k, d }); if (d) buzz(10); stickSend(true); }
+function stickSend(force) { if (S.view !== 'play' || !S.link || S.pad.mode !== 'stick') return; const s = ST.x + ',' + ST.y + ',' + (ST.a | (ST.b << 1)), now = performance.now(); if (s === ST.sent && !force && now - ST.at < 300) return; ST.sent = s; ST.at = now; send({ t: 'an', x: ST.x, y: ST.y, b: ST.a | (ST.b << 1) }); }
+setInterval(() => stickSend(false), 40); // 搖桿一秒最多送 25 次，沒變就不送（每 0.3 秒報一次平安，主機漏接也會自己對回來）
+function stickPad(m) {
+  stickBtn('a', 0); stickBtn('b', 0); const base = h('i.sb'), knob = h('i.sk'), zone = h('div.sz', base, knob), bA = h('button.ba', m.a || 'A'), bB = h('button.bb', m.b || 'B'), R = () => parseFloat(getComputedStyle(document.documentElement).fontSize) * SR; bA.type = bB.type = 'button'; Object.assign(ST, { base, knob, zone, bA, bB, id: -1 }); stickSet(0, 0);
+  const put = () => { const r = zone.getBoundingClientRect(), q = rot(), lx = q ? ST.py - r.top : ST.px - r.left, ly = q ? r.right - ST.px : ST.py - r.top; base.style.left = knob.style.left = lx + 'px'; base.style.top = knob.style.top = ly + 'px'; }; // 手指的位置換算成搖桿區裡的座標
+  zone.addEventListener('pointerdown', e => { e.preventDefault(); if (ST.id >= 0) return; ST.id = e.pointerId; ST.px = e.clientX; ST.py = e.clientY; try { zone.setPointerCapture(e.pointerId); } catch (x) { /* 舊瀏覽器沒有也能用 */ } zone.classList.add('on'); put(); stickSet(0, 0); });
+  zone.addEventListener('pointermove', e => { if (e.pointerId !== ST.id) return; const r = R(); let dx = e.clientX - ST.px, dy = e.clientY - ST.py; const l = Math.hypot(dx, dy), max = r * 1.3; if (l > max) { ST.px += (dx / l) * (l - max); ST.py += (dy / l) * (l - max); dx = e.clientX - ST.px; dy = e.clientY - ST.py; put(); } const q = rot(); stickSet((q ? dy : dx) / r, (q ? dx : -dy) / r); stickSend(false); }); // 推過頭時搖桿的圓心跟著手指走，拇指不用縮回來
+  const up = e => { if (e.pointerId !== ST.id) return; ST.id = -1; zone.classList.remove('on'); stickSet(0, 0); stickSend(true); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(n, up);
+  for (const [b, k] of [[bA, 'a'], [bB, 'b']]) { b.addEventListener('pointerdown', e => { e.preventDefault(); stickBtn(k, 1); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => stickBtn(k, 0)); b.addEventListener('contextmenu', e => e.preventDefault()); }
+  return h('div.gp', zone, h('div.gb', bB, bA));
+}
+// 電腦鍵盤也能當搖桿（測試、或拿筆電當手把）：WASD／方向鍵移動，J／空白鍵＝A，K／Shift＝B
+const KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, KBTN = { KeyJ: 'a', Space: 'a', KeyK: 'b', ShiftLeft: 'b', ShiftRight: 'b' };
+const kb = (e, d) => { if (S.pad.mode !== 'stick' || S.view !== 'play' || e.target?.tagName === 'INPUT') return; if (KBTN[e.code]) { e.preventDefault(); if (!e.repeat) stickBtn(KBTN[e.code], d); return; } if (!KEYS[e.code]) return; e.preventDefault(); d ? ST.kb.add(e.code) : ST.kb.delete(e.code); let x = 0, y = 0; for (const c of ST.kb) { x += KEYS[c][0]; y += KEYS[c][1]; } const l = Math.hypot(x, y) || 1; stickSet(x / l, y / l); stickSend(true); };
+addEventListener('keydown', e => kb(e, 1)); addEventListener('keyup', e => kb(e, 0));
 let hopT = 0; function hop() { const c = main.querySelector('.card'); if (!c || Date.now() - hopT < 340) return; hopT = Date.now(); c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); }
 async function awake() { try { if (navigator.wakeLock && !S.wake) { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); } } catch (e) { /* 拿不到就算了，頂多螢幕會自己暗 */ } }
 async function arm() { // 一定要在點擊事件裡呼叫，iPhone 才會跳出「動作與方向」的授權視窗
@@ -31,7 +52,7 @@ async function arm() { // 一定要在點擊事件裡呼叫，iPhone 才會跳�
 // ───────── 畫面 ─────────
 const bunting = () => { const e = h('div.flags'), C = ['#e33b2e', '#fffdf8', '#ffd23f', '#2456a6', '#ff8a3d', '#fffdf8', '#37b679']; let s = ''; for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9, x = t * 400, y = 24 + 150 * t * (1 - t) * 1.1; s += `<path d="M${x - 17} ${y}h34v25h-34z" fill="${C[i % 7]}" transform="rotate(${(0.5 - t) * 24} ${x} ${y})"/>`; } e.innerHTML = `<svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-6 20Q200 106 406 20" fill="none" stroke="#fffdf8" stroke-width="3"/>${s}</svg>`; return e; };
 function setTone(t) { P.dataset.tone = t || ''; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(P).backgroundColor; }
-function view(v) { S.view = v; P.dataset.view = v; S.key = ''; for (const e of P.querySelectorAll('.flags')) e.remove(); netEl.textContent = v === 'play' ? netEl.textContent : ''; who.hidden = v !== 'play'; if (v !== 'play') { setTone(''); delete P.dataset.mode; } }
+function view(v) { S.view = v; P.dataset.view = v; S.key = ''; if (v !== 'play') document.documentElement.classList.remove('land'); for (const e of P.querySelectorAll('.flags')) e.remove(); netEl.textContent = v === 'play' ? netEl.textContent : ''; who.hidden = v !== 'play'; if (v !== 'play') { setTone(''); delete P.dataset.mode; } }
 const tip = s => { const t = main.querySelector('.tip'); if (t) t.textContent = s || ''; };
 function join(msg = '') {
   view('join'); delete P.dataset.team; P.insertBefore(bunting(), P.firstChild); let code = S.code; const box = h('div.code'), nm = h('input'); nm.id = 'name'; nm.maxLength = 8; nm.value = S.name; nm.autocomplete = 'off'; nm.enterKeyHint = 'done'; nm.setAttribute('aria-label', '名字');
@@ -51,13 +72,16 @@ function touchPad(m, tap) { // 沒有體感（或使用者選觸控）時的替�
   else if (m === 'any') { box.classList.add('four'); const sh = () => send({ t: 'ev', k: 'shake', p: 0.55 }); mk('左', () => { S.tx = -1; }, () => { if (S.tx < 0) S.tx = 0; }); mk('搖', () => { S.tap = Date.now(); sh(); setTimeout(sh, 110); setTimeout(sh, 220); }); mk('揮', () => { S.tap = Date.now(); send({ t: 'ev', k: 'swing', p: 0.6 }); }); mk('右', () => { S.tx = 1; }, () => { if (S.tx > 0) S.tx = 0; }); } return box;
 }
 let cmd = null, lvl = null;
-function draw() { // 依主機的指示重畫；結構沒變就只換字
-  const m = S.pad, k = [m.mode, S.touch, m.trial, S.photo.length, S.me?.num, S.me?.name, S.team, m.sel, JSON.stringify(m.btns || 0), !!m.items, m.tap || ''].join('|'), tone = m.tone || (m.mode === 'still' ? 'stop' : ''); P.dataset.mode = m.mode; if (P.dataset.tone !== tone) { setTone(tone); if (tone === 'go') { blip(880, 1175); buzz(90); } else if (tone === 'stop') { blip(220); buzz([60, 40, 60]); } else if (tone === 'next') blip(660); }
-  const big = m.big || VERB[m.mode] || '等', hint = (S.touch && !m.tone && { shake: '用力連點下面的按鈕', swing: m.tap ? '' : '按住蓄力，放開出手', tilt: '按住左、右來轉彎', lobby: '點一點，大螢幕上的你會跳' }[m.mode]) || m.hint || '';
-  const size = () => { cmd?.el.classList.toggle('two', [...big].length > 1 && !S.touch); }; if (k === S.key) { cmd?.set(big); size(); const e = main.querySelector('.hint'); if (e && e.textContent !== hint) e.textContent = hint; return; } S.key = k; lvl = null; const old = cmd; cmd = null; const H = h('div.hint', hint);
+function draw() { // 依主機的指示重畫；結構沒變就只換字。搖桿模式的結構固定：換階段、換按鍵上的字都不重建，按著的拇指才不會斷
+  const m = S.pad, st = m.mode === 'stick', bk = JSON.stringify(m.btns || 0), k = st ? ['stick', S.me?.num, S.team].join('|') : [m.mode, S.touch, m.trial, S.photo.length, S.me?.num, S.me?.name, S.team, m.sel, bk, !!m.items, m.tap || ''].join('|'), tone = m.tone || (m.mode === 'still' ? 'stop' : ''); P.dataset.mode = m.mode; if (P.dataset.tone !== tone) { setTone(tone); if (tone === 'go') { blip(880, 1175); buzz(90); } else if (tone === 'stop') { blip(220); buzz([60, 40, 60]); } else if (tone === 'next') blip(660); }
+  document.documentElement.classList.toggle('land', !!m.land);
+  const big = m.big || VERB[m.mode] || '等', hint = st ? (m.trial === 1 ? '推推搖桿、按按兩顆鍵，試試手感' : m.trial === 2 ? '收到了！等其他人試完' : m.hint || '') : (S.touch && !m.tone && { shake: '用力連點下面的按鈕', swing: m.tap ? '' : '按住蓄力，放開出手', tilt: '按住左、右來轉彎', lobby: '點一點，大螢幕上的你會跳' }[m.mode]) || m.hint || '';
+  const size = () => { cmd?.el.classList.toggle('two', [...big].length > 1 && !S.touch && !st); }, lab = () => { if (!st) return; for (const [b, t] of [[ST.bA, m.a || 'A'], [ST.bB, m.b || 'B']]) if (b && b.textContent !== t) b.textContent = t; if (ST.bB) ST.bB.hidden = m.b === ''; };
+  if (k === S.key) { cmd?.set(big); size(); lab(); const e = main.querySelector('.hint'); if (e && e.textContent !== hint) e.textContent = hint; if (st && bk !== S.bk) { S.bk = bk; buttons(m.btns); } return; } S.key = k; S.bk = bk; lvl = null; const old = cmd; cmd = null; const H = h('div.hint', hint);
   if (m.mode === 'lobby') { const im = S.photo ? h('img') : h('div.ph0'); if (S.photo) { im.src = S.photo; im.alt = '你的角色'; } main.replaceChildren(h('div.card.bib', h('div.no', String(S.me?.num ?? '')), im, h('div.nm2', S.me?.name || '')), h('div.tools', ...[['hair', '換髮型'], ['skin', '換膚色'], ['team', S.team ? '換到紅隊' : '換到白隊']].map(([c, t]) => B('', t, () => { send({ t: 'cfg', k: c }); buzz(12); }))), H, ...[m.wait && h('div.sub', `隊長 ${m.wait} 按開始就出發`), S.touch && touchPad('lobby')].filter(Boolean)); if (S.touch) main.lastChild.firstChild.style.minHeight = '5rem'; }
   else if (m.mode === 'menu') { const top = main.querySelector('.list')?.scrollTop || 0, ul = h('ul.list', m.items.map(([a, n, t, hd], i) => { const b = B(i === m.sel ? '.on' : '', '', () => { send({ t: 'ev', k: 'tap', b: 'sel' + i }); buzz(12); }); b.append(h('time', a), h('b', n), h('em', t)); return [hd ? h('li.hd', hd) : null, h('li', b)]; }).flat().filter(Boolean)); main.replaceChildren(ul); ul.scrollTop = top; ul.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); }
   else if (m.mode === 'cert') { if (S.cert?.url) { const im = h('img.cert'); im.src = S.cert.url; im.alt = `獎狀：${S.cert.title}`; main.replaceChildren(h('div.certbox', im), h('div.sub', '長按圖片就能存到相簿')); } else main.replaceChildren(H, h('div.sub', S.cert ? '正在寫獎狀' : '看大螢幕，準備頒獎')); }
+  else if (st) { cmd = new Flip('zh dark cmd', old ? old.c[0]?.v || '' : ''); cmd.set(big); main.replaceChildren(h('div.gs', cmd.el, H), stickPad(m)); lab(); }
   else { cmd = new Flip('zh dark cmd', old ? old.c[0]?.v || '' : ''); cmd.set(big); size(); if (S.touch && m.mode !== 'idle') cmd.el.classList.add('sm'); const g = m.trial || ['tilt', 'swing'].includes(m.mode) ? gesture(m.mode) : null; if (m.mode === 'tilt') lvl = h('i'); main.replaceChildren(...[g && m.trial ? g : null, m.trial ? null : cmd.el, m.trial === 2 ? h('div.hint', '收到了！等其他人試完') : H, lvl && !S.touch ? h('div.lvl', lvl) : null, S.touch && VERB[m.mode] ? touchPad(m.mode, m.tap) : null].filter(Boolean)); }
   buttons(m.btns);
 }
@@ -91,11 +115,11 @@ function onMsg(m) {
   if (m.t === 'ping') { send({ t: 'pong', ts: m.ts }); if (m.rtt != null) { S.rtt = m.rtt; netEl.textContent = m.rtt < 90 ? '連線順' : m.rtt < 220 ? '連線普通' : '連線慢'; } }
   else if (m.t === 'wel') { S.me = m; S.team = m.team; S.name = m.name; P.dataset.team = m.team; look = m.look; store.set('look', JSON.stringify(look)); who.replaceChildren(h('i', String(m.num)), m.name); if (S.view === 'play') draw(); setTone(P.dataset.tone); }
   else if (m.t === 'img') { if (S.im?.k !== m.k) S.im = { k: m.k, a: [] }; S.im.a[m.i] = m.d; if (S.im.a.filter(x => x != null).length === m.n) { S.photo = S.im.a.join(''); if (S.view === 'play') { S.key = ''; draw(); } } }
-  else if (m.t === 'pad') { const was = S.pad.mode; S.pad = m; if (m.mode !== was) { M.noisePk = 0; S.tx = 0; S.charge = 0; } if (S.view === 'play') draw(); }
+  else if (m.t === 'pad') { const was = S.pad.mode; S.pad = m; if (m.mode !== was) { M.noisePk = 0; S.tx = 0; S.charge = 0; ST.kb.clear(); ST.a = ST.b = 0; ST.x = ST.y = 0; ST.id = -1; } if (S.view === 'play') draw(); }
   else if (m.t === 'fx') pop(m.k, m.text);
   else if (m.t === 'cert') { S.cert = m; drawCert({ ...m, name: S.me.name, num: S.me.num, team: S.team, photo: S.photo }).then(u => { m.url = u; if (S.view === 'play' && S.pad.mode === 'cert') { S.key = ''; draw(); blip(784, 988, 1175); } }); }
   else if (m.t === 'bye') leave(m.why === 'full' ? '房間滿了' : m.why === 'ver' ? '版本不同，請大螢幕和手機都重新整理' : '已離開房間');
 }
 setInterval(() => { if (S.link && Date.now() - S.last > 8000) { const l = S.link; l.onClose = null; l.close(); lost(); } }, 2000); // 主機太久沒消息就當作斷線，自己重連
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') awake(); }); addEventListener('hashchange', () => { const c = cleanCode(location.hash); if (c.length === 4 && c !== S.code) { S.code = c; leave(''); } });
-window.__pad = { S, M, pop }; primeMotion(); join(sess('again') ? '動作權限好了，再按一次加入' : ''); requestAnimationFrame(loop);
+window.__pad = { S, M, pop, stick(x, y, a, b) { stickSet(x, y); stickBtn('a', a ? 1 : 0); stickBtn('b', b ? 1 : 0); stickSend(false); } }; /* stick()：測試用，直接設定搖桿狀態 */ primeMotion(); join(sess('again') ? '動作權限好了，再按一次加入' : ''); requestAnimationFrame(loop);

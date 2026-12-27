@@ -28,12 +28,12 @@ export class UI {
   }
   // ───── 節目單 ─────
   menu({ menu, pages, code, qr, offline }) {
-    const img = h('img'); img.src = qr; img.alt = '加入用的 QR Code'; const rows = menu.map(e => h('button.row' + (e.mod ? '' : '.all'), h('time', e.mod ? e.mod.at : ''), h('b', e.mod ? e.mod.name : e.name), h('em', e.mod ? e.mod.tag : e.tag))), lis = rows.map(r => h('li', r)), ol = h('ol', lis), who = h('p');
-    rows.forEach((r, i) => { r.type = 'button'; on(r, () => this.act.pick(i)); }); const tabs = pages.map((n, i) => { const b = on(h('button', n), () => this.act.tab(i)); b.type = 'button'; return b; }), how = h('div.how'), CN = n => (n <= 10 ? '零一二三四五六七八九十'[n] : n < 20 ? '十' + '零一二三四五六七八九'[n - 10] : String(n));
-    this.open('menu', h('div.sheet', h('header', h('span', '節目單'), pages.length > 1 ? h('nav', tabs) : null), ol, h('footer', offline ? null : img, h('div', who, offline ? null : h('span', '晚到的人掃這裡，或輸入房號'), offline ? null : h('b', code)))), how); let s = -1, pg = -1;
+    const img = h('img'); img.src = qr; img.alt = '加入用的 QR Code'; const rows = menu.map(e => h('button.row' + (e.mod ? '' : '.all'), h('time', e.mod ? e.mod.at : ''), h('b', e.mod ? e.mod.name : e.name), h('em', e.mod ? e.mod.tag : e.tag))), lis = rows.map(r => h('li', r)), notes = (this.notes = pages.map(pg => (pg.note ? h('li.note', gesture(pg.mode || 'idle'), h('p', pg.note)) : null))), ol = h('ol', lis, notes), who = h('p');
+    rows.forEach((r, i) => { r.type = 'button'; on(r, () => this.act.pick(i)); }); const tabs = pages.map((pg, i) => { const b = on(h('button', pg.name), () => this.act.tab(i)); b.type = 'button'; return b; }), how = h('div.how'), CN = n => (n <= 10 ? '零一二三四五六七八九十'[n] : n < 20 ? '十' + '零一二三四五六七八九'[n - 10] : String(n));
+    this.open('menu', h('div.sheet', h('header' + (pages.length > 2 ? '.many' : ''), h('span', '節目單'), pages.length > 1 ? h('nav', tabs) : null), ol, h('footer', offline ? null : img, h('div', who, offline ? null : h('span', '晚到的人掃這裡，或輸入房號'), offline ? null : h('b', code)))), how); let s = -1, pg = -1;
     this.u = ({ sel, cap }) => {
       const w = cap ? `隊長 ${cap} 用手機選` : pages.length > 1 ? '↑↓ 選項目　←→ 換場　Enter 開始' : '方向鍵選，Enter 開始'; if (who.textContent !== w) who.textContent = w; if (s === sel) return; s = sel; const e = menu[sel], m = e.mod; rows.forEach((r, i) => r.classList.toggle('on', i === sel));
-      if (e.page !== pg) { const d = e.page > pg ? 1 : -1; pg = e.page; lis.forEach((li, i) => { li.hidden = menu[i].page !== pg; }); tabs.forEach((t, i) => t.classList.toggle('on', i === pg)); ol.animate([{ transform: `translateX(${d * 14}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
+      if (e.page !== pg) { const d = e.page > pg ? 1 : -1; pg = e.page; lis.forEach((li, i) => { li.hidden = menu[i].page !== pg; }); notes.forEach((li, i) => { if (li) li.hidden = i !== pg; }); tabs.forEach((t, i) => t.classList.toggle('on', i === pg)); ol.animate([{ transform: `translateX(${d * 14}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1)' }); }
       const b = on(h('button.btn.go', m ? '就比這個' : '開始比賽'), () => this.act.tap('ok')); b.type = 'button'; how.replaceChildren(gesture(m ? m.mode : 'idle'), h('div', h('h2', m ? m.name : e.name), h('p', m ? m.how : e.set.length > 8 ? `從早上比到傍晚，${CN(e.set.length)}項算總冠軍，最後頒獎` : `${e.set.map(g => g.name).join('、')}，比完頒獎`)), b); rise(how);
     };
   }
@@ -66,7 +66,11 @@ export class UI {
         fn = H => { f[0].set(two(H.a)); f[1].set(two(H.b)); row.hidden = !H.say; tag.hidden = !H.tag; if (H.tag && tag.textContent !== H.tag) tag.textContent = H.tag; c.tone(H.tone || ''); c.set(H.say || '　', 30); if (H.say !== was) { was = H.say; if (H.tone === 'yel') c.el.animate([{ scale: 1.35 }, { scale: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.8,.5,1)' }); } };
       } else { mid.append(time.el); fn = H => { f[0].set(two(H.a)); f[1].set(two(H.b)); }; }
     }
-    this.open('play', ...extra, board); drop(board); const T = [0, 1]; void T;
+    if (first.list) { // 排行榜：H.list = [[選手, '右邊的小字'], …]，已經照名次排好。一人一列，名次變了會滑過去
+      const box = h('ol.rank'), rows = new Map(), f0 = fn; extra.push(box);
+      fn = H => { f0(H); const L = H.list || [], n = L.length, rh = clamp(27 / Math.max(1, n), 1.72, 2.7); if (box.dataset.n !== String(n)) { box.dataset.n = n; box.style.setProperty('--rh', rh + 'rem'); } L.forEach(([p, txt], i) => { let r = rows.get(p); if (!r) { r = { e: h('li.' + TC[p.team], h('i'), h('b', p.name), h('span')), i: -1, t: null }; rows.set(p, r); box.append(r.e); } if (r.i !== i) { r.i = i; r.e.style.transform = `translateY(${i * 100}%)`; r.e.firstChild.textContent = i + 1; } const t = txt == null ? '' : String(txt); if (r.t !== t) { r.t = t; r.e.lastChild.textContent = t; } }); };
+    }
+    this.open('play', ...extra, board); drop(board);
     this.u = (H, left) => { fn(H); const s = Math.max(0, Math.ceil(left)); time.set(two(s)); time.tone(s <= 5 ? 'red' : ''); }; this.u(first, 99);
   }
   say(text, k = 2) { this.sec.querySelector('.call, .cmd')?.remove(); const c = drop(cloth(text, k)); c.style.top = '16rem'; this.sec.append(c); return c; } // 比賽中臨時宣布

@@ -42,6 +42,12 @@ export class Sfx {
       case 'whoosh': Z(0.2, { f: 700, to: 2600, q: 1.4, v: 0.22, a: 0.05 }); break;
       case 'splash': Z(0.34, { f: 3400, to: 600, q: 0.6, v: 0.5 }); Z(0.2, { f: 900, q: 1.5, v: 0.2, at: 0.05 }); break;
       case 'ding': T(1568, 0.3, { type: 'sine', v: 0.3 }); T(2093, 0.4, { type: 'sine', v: 0.26, at: 0.07 }); break;
+      // 競技場（搖桿遊戲）用的：跳、甩尾、碰撞、引擎加速、過一圈、掉下去、丟、接、撿到道具、喇叭、彈一下
+      case 'jump': T(360, 0.16, { to: 780, v: 0.3 }); break; case 'skid': Z(0.3, { f: 2300, to: 1500, q: 6, v: 0.2, a: 0.03 }); break; case 'bump': T(190, 0.1, { type: 'sine', to: 90, v: 0.55 }); Z(0.05, { f: 900, v: 0.26 }); break;
+      case 'rev': T(105, 0.5, { type: 'sawtooth', to: 340, v: 0.2, lp: 1500, a: 0.04 }); Z(0.4, { f: 400, to: 1800, q: 1.2, v: 0.14, a: 0.08 }); break; case 'lap': T(1047, 0.12, { v: 0.2 }); T(1319, 0.12, { v: 0.2, at: 0.1 }); T(1568, 0.32, { v: 0.22, at: 0.2 }); break;
+      case 'fall': T(880, 0.42, { type: 'sine', to: 170, v: 0.3 }); break; case 'throw': Z(0.16, { f: 520, to: 2500, q: 1.6, v: 0.3, a: 0.03 }); break; case 'catch': Z(0.06, { f: 1400, q: 1.2, v: 0.5 }); T(300, 0.08, { type: 'sine', to: 200, v: 0.3 }); break;
+      case 'item': T(660, 0.08, { type: 'square', v: 0.13, lp: 3000 }); T(990, 0.08, { type: 'square', v: 0.13, lp: 3000, at: 0.07 }); T(1320, 0.16, { type: 'square', v: 0.13, lp: 3000, at: 0.14 }); break;
+      case 'horn': for (const f of [392, 494]) T(f, 0.5, { type: 'sawtooth', v: 0.13, lp: 1900, sus: 0.9, a: 0.02 }); break; case 'boing': T(240, 0.22, { type: 'sine', to: 520, v: 0.34 }); T(480, 0.2, { type: 'sine', to: 1040, v: 0.1 }); break;
       case 'clap': for (let i = 0; i < 26; i++) Z(0.03, { f: 1400 + Math.random() * 1600, q: 1.2, v: 0.1 + Math.random() * 0.06, at: Math.random() * 1.5 }); break;
     }
   }

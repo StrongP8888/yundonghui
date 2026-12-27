@@ -9,12 +9,13 @@ import { Sfx } from './sfx.js';
 import { defaultLook, LOOKS } from './actor.js';
 import * as U from './util.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 const MAXP = 16, HIST = 100, FAST = hasq('fast'), MAN = hasq('manual'); // 測試用。fast：縮短開場、倒數、結果；manual：時鐘停住，由 __ydh.run(秒) 推進
 const DUR = FAST ? { min: 0.5, max: 1.2, set: 0.25, go: 0.6, outro: 0.4, result: 1.2, final: 9e9 } : { min: 5.2, max: 16, set: 1.15, go: 2.3, outro: 1.7, result: 10, final: 9e9 };
 const BOTS = ['電腦甲', '電腦乙', '電腦丙', '電腦丁', '電腦戊', '電腦己', '電腦庚', '電腦辛'], $ = s => document.querySelector(s);
 // 節目單的每一列：一個項目，或「這一場比一輪」。page＝第幾場（大螢幕一場一頁）
-const MENU = []; SESSIONS.forEach((s, si) => { s.games.forEach((mod, k) => MENU.push({ mod, page: si, head: k ? '' : s.name })); if (SESSIONS.length > 1) MENU.push({ set: s.games, name: `${s.name}比一輪`, tag: `${s.games.length} 項選冠軍`, page: si }); if (si === 0) MENU.push({ set: GAMES, name: SESSIONS.length > 1 ? '全天比一輪' : '全部比一輪', tag: `${GAMES.length} 項總冠軍`, page: si }); });
+const DAY = SESSIONS.filter(s => !s.extra).flatMap(s => s.games), MENU = []; SESSIONS.forEach((s, si) => { s.games.forEach((mod, k) => MENU.push({ mod, page: si, head: k ? '' : s.name })); if (SESSIONS.length > 1 && s.games.length > 1) MENU.push({ set: s.games, name: `${s.name}比一輪`, tag: `${s.games.length} 項選冠軍`, page: si }); if (si === 0) MENU.push({ set: DAY, name: SESSIONS.length > 1 ? '全天比一輪' : '全部比一輪', tag: `${DAY.length} 項總冠軍`, page: si }); }); // extra：加映場（競技場），不算進「全天比一輪」
+const AN = () => ({ x: 0, y: 0, n: 0, b: 0 }), STICK = () => S.mod?.mode === 'stick'; // an：手機送來的連續量。x 左右、y 前後（搖桿）、n 晃動、b 按鍵（1＝A 按著，2＝B 按著）
 const S = { pos: new Map(), phase: 'load', code: '', ps: [], sel: 0, queue: [], qi: 0, wins: [0, 0], mod: null, game: null, env: null, roster: [], t: 0, clock: 0, last: 0, secs: 30, res: null, played: 0, beep: -1, seed: +(qparam('seed') || Date.now() % 2147483647), auto: new Map(), net: '', busy: false, hist: [], end: 0, qr: '', url: '', demo: null, gun: 0, offline: '' };
 const show = new Show($('#cv'), qparam('q')), sfx = new Sfx(), net = new HostNet();
 const ui = new UI($('#ui'), { tap: b => capAct(b), pick: i => { if (S.sel === i) capAct('ok'); else select(i); }, tab: pg => select(MENU.findIndex(e => e.page === pg)), bot: () => addDemo(), back: () => abort(), retry: () => retry(), mute: () => mute(), full: () => full() });
@@ -27,13 +28,13 @@ const okLook = l => (l && [l.h, l.s, l.c, l.a].every(v => Number.isInteger(v) &&
 net.onStatus = s => { S.net = s === 'open' || !S.code ? '' : '配對服務斷線，重連中。已加入的手機不受影響'; };
 net.onLink = link => {
   let p = null; link.onMsg = m => { if (!m || typeof m !== 'object') return; if (m.t === 'hello') p = hello(link, m); else if (p && p.link === link) onMsg(p, m); };
-  link.onClose = () => { if (p && p.link === link) { p.on = false; p.off = S.clock; refreshPads(); } };
+  link.onClose = () => { if (p && p.link === link) { p.on = false; p.off = S.clock; Object.assign(p.an, AN()); refreshPads(); } }; // 斷線的人搖桿歸零，角色才不會一直往同一邊衝
 };
 function hello(link, m) {
   if (m.v !== PROTO) { link.send({ t: 'bye', why: 'ver' }); return null; } const pid = String(m.pid || '').slice(0, 16); let p = S.ps.find(q => !q.bot && q.pid === pid); const back = !!p;
   if (!p) {
     if (S.ps.filter(q => !q.bot).length >= MAXP) { link.send({ t: 'bye', why: 'full' }); return null; }
-    p = { pid, name: '', team: count(0) <= count(1) ? 0 : 1, num: freeNum(), stars: 0, notes: {}, bot: false, rtt: null, an: { x: 0, n: 0 }, pad: '' }; p.look = okLook(m.look) || defaultLook(S.ps.length); S.ps.push(p); sfx.play('join');
+    p = { pid, name: '', team: count(0) <= count(1) ? 0 : 1, num: freeNum(), stars: 0, notes: {}, bot: false, rtt: null, an: AN(), pad: '' }; p.look = okLook(m.look) || defaultLook(S.ps.length); S.ps.push(p); sfx.play('join');
   } else if (p.link && p.link !== link) { p.link.onClose = null; p.link.close(); }
   Object.assign(p, { link, on: true, touch: !!m.touch, pad: '' }); p.name = cleanName(m.name) || p.name || '選手' + p.num; welcome(p); if (back && p.cert) link.send(p.cert); refreshPads(); return p;
 }
@@ -44,11 +45,14 @@ function sendPhoto(p) { // 大頭照切塊送，三種線路的單則上限不�
 function onMsg(p, m) {
   if (m.t === 'pong') { p.rtt = Math.max(0, Math.round(performance.now() - m.ts)); return; } const here = S.roster.includes(p);
   if (m.t === 'ev') {
-    if (m.k === 'tap') { if (p === cap()) capAct(String(m.b)); return; } if (m.k !== 'shake' && m.k !== 'swing') return; const ev = { k: m.k, p: U.clamp(+m.p || 0, 0, 1) };
-    if (S.phase === 'play') { if (here) S.game.input(p, ev); } else if (S.phase === 'intro' && here) { hop(p); if (S.mod.mode !== 'tilt') tried(p, S.mod.mode === 'swing' ? 1 : 0.34); } else if (S.phase === 'lobby') { if (hop(p)) sfx.play('pop'); }
+    if (m.k === 'tap') { if (p === cap()) capAct(String(m.b)); return; }
+    if (m.k === 'a' || m.k === 'b') { const d = m.d ? 1 : 0, bit = m.k === 'a' ? 1 : 2; p.an.b = d ? p.an.b | bit : p.an.b & ~bit; if (!here || !STICK()) return; if (S.phase === 'play') S.game.input(p, { k: m.k, d }); else if (S.phase === 'intro' && d) { hop(p); tried(p, 0.5); } return; } // 搖桿模式的兩顆鍵：按下 d=1、放開 d=0
+    if (m.k !== 'shake' && m.k !== 'swing') return; const ev = { k: m.k, p: U.clamp(+m.p || 0, 0, 1) };
+    if (S.phase === 'play') { if (here) S.game.input(p, ev); } else if (S.phase === 'intro' && here) { hop(p); if (S.mod.mode !== 'tilt' && !STICK()) tried(p, S.mod.mode === 'swing' ? 1 : 0.34); } else if (S.phase === 'lobby') { if (hop(p)) sfx.play('pop'); }
   } else if (m.t === 'an') {
-    if (m.x != null) p.an.x = U.clamp(+m.x || 0, -1, 1); if (m.n != null) p.an.n = U.clamp(+m.n || 0, 0, 1);
+    if (m.x != null) p.an.x = U.clamp(+m.x || 0, -1, 1); if (m.y != null) p.an.y = U.clamp(+m.y || 0, -1, 1); if (m.n != null) p.an.n = U.clamp(+m.n || 0, 0, 1); if (m.b != null) p.an.b = m.b & 3;
     if (S.phase === 'play' && here) S.game.analog?.(p, p.an); else if (S.phase === 'intro' && here && S.mod.mode === 'tilt') { const s = p.an.x > 0.4 ? 1 : p.an.x < -0.4 ? -1 : 0; if (s && s !== p.ts) { p.ts = s; hop(p); tried(p, 0.5); } }
+    else if (S.phase === 'intro' && here && STICK()) { const { x, y } = p.an, s = Math.hypot(x, y) < 0.5 ? 0 : Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 2) : y > 0 ? 3 : 4; if (s && s !== p.ts) { p.ts = s; hop(p); tried(p, 0.5); } } // 試搖桿：推兩個方向，或推一下加按一顆鍵
   } else if (m.t === 'cfg' && lobbyish()) {
     const l = p.look; if (m.k === 'hair') p.look = { ...l, h: (l.h + 1) % LOOKS, c: [0, 1, 2, 3, 4, 7, 8, 9][Math.floor(Math.random() * 8)], a: Math.floor(Math.random() * 16) }; else if (m.k === 'skin') p.look = { ...l, s: (l.s + 1) % 8 }; else if (m.k === 'team') p.team ^= 1; else return; sfx.play('flip'); welcome(p); refreshPads();
   }
@@ -57,21 +61,21 @@ function hop(p) { if (show.off) return true; const a = show.V?.by.get(p); if (!a
 function tried(p, k) { p.try = (p.try || 0) + k; if (p.tried || p.try < 0.99) return; p.tried = true; ui.u?.(p); sfx.play('tick'); p.link?.send({ t: 'fx', k: 'good', text: '收到了！' }); refreshPads(); }
 setInterval(() => { for (const p of S.ps) if (!p.bot && p.on) p.link.send({ t: 'ping', ts: performance.now(), rtt: p.rtt }); }, 2000);
 
-const mkBot = (id, i, team, num) => ({ pid: id, name: BOTS[i % 8], team, num, bot: true, stars: 0, notes: {}, look: defaultLook(3 + i * 2 + team), an: { x: 0, n: 0 } });
+const mkBot = (id, i, team, num) => ({ pid: id, name: BOTS[i % 8], team, num, bot: true, stars: 0, notes: {}, look: defaultLook(3 + i * 2 + team), an: AN() });
 function fill(team, i) { const id = `bot${team}-${i}`; if (!S.auto.has(id)) S.auto.set(id, mkBot(id, i * 2 + team, team, 90 + i * 2 + team)); return S.auto.get(id); }
 function addDemo() { if (!lobbyish()) return; const b = S.ps.filter(p => p.bot).length; if (b >= Math.max(8, +qparam('demo') || 0)) return; S.ps.push(mkBot('demo' + b, b, count(0) <= count(1) ? 0 : 1, freeNum())); sfx.play('join'); } // 按 D：加一個常駐的電腦選手
 function prune() { if (lobbyish()) S.ps = S.ps.filter(p => p.bot || p.on || S.clock - p.off < 45); } // 大廳裡斷線超過 45 秒的人移掉
 
 // ───────── 手機畫面 ─────────
 function padFor(p) {
-  const c = p === cap(), ph = S.phase, B = (id, label) => ({ id, label }), wait = c ? null : cap()?.name || '';
+  const c = p === cap(), ph = S.phase, B = (id, label) => ({ id, label }), wait = c ? null : cap()?.name || '', K = STICK() ? { land: true, a: S.mod.btn?.[0], b: S.mod.btn?.[1] } : null; // 搖桿項目：整段都橫拿，兩顆鍵的字由項目決定
   if (ph === 'menu') return c ? { mode: 'menu', items: MENU.map(e => (e.mod ? [e.mod.at, e.mod.name, e.mod.tag, e.head] : ['', e.name, e.tag, ''])), sel: S.sel, btns: [B('ok', MENU[S.sel].mod ? '就比這個' : '開始比賽')] } : { mode: 'idle', big: '等', hint: `隊長 ${wait} 正在選項目` };
   if (['intro', 'ready', 'play', 'outro', 'replay'].includes(ph) && !S.roster.includes(p)) return { mode: 'idle', big: '等', hint: '這一項已經開始，下一項換你上場' };
-  if (ph === 'intro') return { mode: S.mod.mode, title: S.mod.name, hint: S.mod.how, trial: p.tried ? 2 : 1, btns: c ? [B('ok', '不試了，直接開始')] : null };
-  if (ph === 'ready') return { mode: 'idle', title: S.mod.name, big: '備', tone: 'next', hint: '預備，聽到槍聲再動' };
-  if (ph === 'play') return { title: S.mod.name, mode: S.mod.mode, hint: S.mod.how, ...(S.game.pad?.(p) || {}) };
-  if (ph === 'outro' || ph === 'replay') return { mode: 'idle', title: S.mod.name, big: '停', hint: '看大螢幕' };
-  if (ph === 'result') { const w = S.res.win, v = S.res.stat?.get(p); return { mode: 'idle', title: S.mod.name, big: w < 0 ? '平' : p.team === w ? '贏' : '輸', tone: w >= 0 && p.team === w ? 'win' : '', hint: v ? `你${S.res.statName} ${Math.round(v)} ${S.res.statUnit}` : '看大螢幕', btns: c ? [B('ok', S.qi + 1 < S.queue.length ? '下一項' : S.queue.length > 1 ? '頒獎' : '回節目單')] : null }; }
+  if (ph === 'intro') return { mode: S.mod.mode, title: S.mod.name, hint: S.mod.how, trial: p.tried ? 2 : 1, ...K, btns: c ? [B('ok', '不試了，直接開始')] : null };
+  if (ph === 'ready') return { mode: K ? 'stick' : 'idle', title: S.mod.name, big: '備', tone: 'next', hint: K ? '預備，槍響就衝' : '預備，聽到槍聲再動', ...K }; // 搖桿項目預備時搖桿留著：先推好，槍響那一格就會動
+  if (ph === 'play') return { title: S.mod.name, mode: S.mod.mode, hint: S.mod.how, ...K, ...(S.game.pad?.(p) || {}) };
+  if (ph === 'outro' || ph === 'replay') return { mode: 'idle', title: S.mod.name, big: '停', hint: '看大螢幕', land: !!K };
+  if (ph === 'result') { const w = S.res.win, v = S.res.stat?.get(p); return { mode: 'idle', title: S.mod.name, land: !!K, big: w < 0 ? '平' : p.team === w ? '贏' : '輸', tone: w >= 0 && p.team === w ? 'win' : '', hint: v ? `你${S.res.statName} ${Math.round(v)} ${S.res.statUnit}` : '看大螢幕', btns: c ? [B('ok', S.qi + 1 < S.queue.length ? '下一項' : S.queue.length > 1 ? '頒獎' : '回節目單')] : null }; }
   if (ph === 'final') return { mode: 'cert', btns: c ? [B('ok', '回節目單')] : null };
   return { mode: 'lobby', hint: c ? '搖一搖，大螢幕上的你會跳。人到齊再按開始' : '搖一搖，大螢幕上的你會跳', wait, btns: c ? [B('ok', '全員到齊，開始')] : null };
 }
@@ -81,7 +85,7 @@ function refreshPads() { for (const p of S.ps) { if (p.bot || !p.on) continue; c
 const enter = ph => { S.phase = ph; S.t = 0; refreshPads(); };
 async function change(ph, build) { if (S.busy) return; S.busy = true; sfx.play('boost'); const go = () => { build(); enter(ph); }; try { if (FAST || MAN) go(); else await ui.wipe(go); } finally { S.busy = false; } }
 const goLobby = () => change('lobby', () => { show.open('lobby', { ps: S.ps }); ui.lobby(S); sfx.music('lobby'); });
-const goMenu = () => change('menu', () => { ui.menu({ menu: MENU, pages: SESSIONS.map(s => s.name), code: S.code, qr: S.qr, offline: S.offline }); demo(); sfx.music('lobby', 0.2); });
+const goMenu = () => change('menu', () => { ui.menu({ menu: MENU, pages: SESSIONS, code: S.code, qr: S.qr, offline: S.offline }); demo(); sfx.music('lobby', 0.2); });
 function select(i) { const n = MENU.length; S.sel = (i + n) % n; sfx.play('flip'); refreshPads(); clearTimeout(S.dt); S.dt = setTimeout(() => { if (S.phase === 'menu' && !S.busy) { demo(); show.stage?.flash(0.55); } }, 260); }
 function demo() { // 節目單後面：電腦選手示範目前選的項目
   const mod = MENU[S.sel].mod; S.demoSel = S.sel; if (!mod) { S.demo = null; show.open('tour'); return; } const ps = Array.from({ length: 6 }, (_, i) => ({ ...mkBot('d' + i, i, i % 2, i + 1), i })), env = { ps, team: [0, 1].map(t => ps.filter(p => p.team === t)), rng: U.rng32(S.seed + S.clock * 60), K: U, sfx() {}, fx() {}, note() {}, pads() {}, pop() {}, say() {}, music() {} }; S.demo = { mod, env, game: mod.make(env), t: 0 }; show.open('demo', { mod, game: S.demo.game, env });
@@ -93,7 +97,7 @@ function capAct(b) {
 }
 function startGame() {
   const mod = S.queue[S.qi], roster = S.ps.filter(p => p.bot || p.on || S.clock - p.off < 12); for (const t of [0, 1]) if (!roster.some(p => p.team === t)) { const need = Math.max(1, roster.filter(p => p.team !== t).length); for (let i = 0; i < need; i++) roster.push(fill(t, i)); } // 有一隊沒人（例如只有一支手機）就補電腦
-  roster.forEach((p, i) => { p.i = i; p.tried = p.bot; p.try = 0; p.ts = 0; }); const env = { ps: roster, team: [0, 1].map(t => roster.filter(p => p.team === t)), rng: U.rng32(S.seed + S.played * 7919), K: U, sfx: n => sfx.play(n), fx: (p, k, text) => p.link?.send({ t: 'fx', k, text }), note: (p, k) => { p.notes[k] = (p.notes[k] || 0) + 1; }, pads: refreshPads,
+  roster.forEach((p, i) => { p.i = i; p.tried = p.bot; p.try = 0; p.ts = 0; if (p.bot) Object.assign(p.an, AN()); }); const env = { ps: roster, team: [0, 1].map(t => roster.filter(p => p.team === t)), rng: U.rng32(S.seed + S.played * 7919), K: U, sfx: n => sfx.play(n), fx: (p, k, text) => p.link?.send({ t: 'fx', k, text }), note: (p, k) => { p.notes[k] = (p.notes[k] || 0) + 1; }, pads: refreshPads,
     pop: (p, text, tone) => { const q = S.pos.get(p); if (q) ui.pop(q.x, q.y, text, tone); }, say: text => sfx.say(text), music: s => sfx.hold(s) }; // pop：大螢幕上那個人頭頂跳出判定字；say：念出來；music：暫停／接著放／頓一下
   return change('intro', () => { Object.assign(S, { mod, roster, env, game: mod.make(env), secs: +qparam('secs') || mod.secs, res: null, beep: -1, hist: [], ok: 0 }); S.played++; show.open('event', { mod, game: S.game, env }); show.title(mod.name); ui.intro({ mod, no: S.qi + 1, of: S.queue.length, humans: roster.filter(p => !p.bot) }); sfx.music(null); setTimeout(() => sfx.play('drum'), 700); });
 }

@@ -4,6 +4,8 @@
 
 **範本：`games/pump.js`（打氣球，最簡單）。** 要比時機的看 `games/homerun.js`，要對節拍的看 `games/dragon.js`，一題一題出的看 `games/simon.js`。
 
+**手機當搖桿的遊戲（競技場）：範本是 `games/_stick.js`，規則看下面「搖桿項目」那一節。**
+
 ## 步驟
 
 1. 複製範本成 `games/你的id.js`，改規則 `make()` 和畫面 `view()`。
@@ -34,11 +36,11 @@
 ```js
 export default {
   id: 'pump', name: '打氣球', tag: '搖到氣球爆掉',   // name 2～4 個字，會變成開場立體字；tag 7 個字以內
-  mode: 'shake',        // 說明頁和試手把用的手勢：shake 搖｜swing 揮｜tilt 左右傾斜
+  mode: 'shake',        // 說明頁和試手把用的手勢：shake 搖｜swing 揮｜tilt 左右傾斜｜stick 搖桿（要另外給 btn: ['A 鍵', 'B 鍵']）
   how: '一句說明，拆成兩個短句',
   secs: 42, time: 'noon', at: '13:00',
   place: { x: 5, z: 2, ry: 0 },   // 在操場的位置與方向；鏡頭預設朝 -Z 看（司令台在那邊），ry: Math.PI 看城市，±Math.PI/2 看操場兩頭
-  // 選填：split 左右分割畫面｜late 時間到後還在空中的照算｜replay: false 不重播｜lift／liftIn 畫面上下位移｜laps 跑道圈數（小地圖用）
+  // 選填：split 左右分割畫面｜late 時間到後還在空中的照算｜replay: false 不重播｜lift／liftIn 畫面上下位移｜laps 跑道圈數（小地圖用）｜open: true 收起萬國旗（俯瞰鏡頭用）
   // 選填：awards: [['獎名', 'note 的名字', 至少幾次, n => `獎狀上的理由 ${n}`]]  這個項目專屬的獎
 
   make(env) { return { st, over, hud(), pad(p), input(p, ev), analog(p, a), bot(p, dt), update(dt), score() }; },
@@ -50,7 +52,7 @@ export default {
 
 - `env.ps` 全部選手，`env.team[0]` 紅、`[1]` 白；`p.i` 是在 `ps` 裡的編號；`env.rng()` 亂數（不要用 Math.random）；`env.K` 是數學小工具（clamp、lerp、gauss…）。
 - `st`：畫面需要的所有狀態，**只能是數字、字串、布林、陣列、物件**，重播靠它。
-- `input(p, ev)`：`ev.k` 是 `'shake'` 或 `'swing'`，`ev.p` 是力道 0～1。`analog(p, a)`：`a.x` 傾斜 -1～1，`a.n` 晃動 0～1。
+- `input(p, ev)`：`ev.k` 是 `'shake'` 或 `'swing'`，`ev.p` 是力道 0～1。`analog(p, a)`：`a.x` 傾斜 -1～1，`a.n` 晃動 0～1。（搖桿項目不一樣，看「搖桿項目」那一節。）
 - **比時機的項目要扣掉延遲**：`const t = (ev.at ?? st.t) - 0.04 - Math.min(0.2, (p.rtt || 0) / 2000)`。0.04 是手機判斷出「揮了」要的時間，`p.rtt` 是那支手機的來回延遲（毫秒）。電腦選手用 `ev.at` 傳精確時間。
 - `bot(p, dt)`：電腦選手怎麼玩。補人、示範、測試都靠它，一定要寫，而且要會犯錯（偶爾太早、漏拍、被騙）。
 - `hud()` 決定計分板長相：`{a, b, unit?}` 兩個數字｜`{a, b, say, tag?, tone?}` 數字＋口令板（`tone`：''、white、red、yel、stop、dark）｜`{gauge: -1～1, call, hot}` 拉力尺｜`{race: [0～1, 0～1]}` 跑道小地圖｜`{chant, red, a, b}` 口訣。
@@ -77,6 +79,42 @@ export default {
 - 開頭呼叫一次 `V.light(x, z, 半徑)` 設定陰影範圍；`cam()` 裡用 `V.lens(焦距, 範圍, 模糊)`。
 - 頭上頂著東西時，回傳的物件設 `nameUp`（公尺）把名牌往上挪。
 - 結果畫面：選手要轉過來面對鏡頭、排整齊，1 對 1 和 8 對 8 都不能有人被切掉或被工作人員擋住。
+
+## 搖桿項目（競技場）
+
+把手機橫拿當搖桿：左手拇指推搖桿，右手拇指兩顆鍵（黃色大顆是 A，深藍小顆是 B），眼睛一樣看大螢幕。賽車、球類、闖關這種「自己操控一個角色」的遊戲用這個。範本 `games/_stick.js`（搶星星，不在節目單裡）。
+
+跟體感項目的差別只有這些：
+
+| 項目 | 寫法 |
+|---|---|
+| 宣告 | `mode: 'stick'`，`btn: ['衝', '撞']`（A、B 鍵上的字，各一到兩個字）。手機會自動變成橫的；鎖住直向的手機，畫面會自己轉 90 度。 |
+| 讀搖桿 | 每一格在 `update()` 裡直接讀 `p.an`：`x` 右正、`y` 上正（-1～1，死區已經去掉），`b` 是「現在按著」的鍵（位元：1＝A、2＝B）。 |
+| 按鍵瞬間 | `input(p, { k: 'a' 或 'b', d: 1 按下 / 0 放開 })`。瞬間動作（跳、丟、衝刺）用它；按住型的（煞車、蓄力、甩尾）讀 `p.an.b`。 |
+| 方向 | 搖桿是**畫面方向**：往右推＝往畫面右邊，往上推＝往畫面遠處。鏡頭朝 -Z 看時，世界方向就是 `(x, -y)`。所以**鏡頭只能平移和拉遠拉近，不能繞場地轉**。車子也一樣：往哪推就往哪開，不是「左轉右轉」。 |
+| 預備 | 預備階段搖桿就留在手機上：玩家可以先推好，槍響那一格 `p.an` 就是他推的方向。不用自己處理。 |
+| 電腦選手 | `bot(p, dt)` 把想推的方向寫進自己的 `p.an.x / p.an.y`（要按住就設 `p.an.b`），瞬間按鍵呼叫 `this.input(p, { k: 'a', d: 1 })`。規則只寫一份，真人電腦走同一條路。記得讓它會犯錯。 |
+| 手機畫面 | `pad(p)` 回 `{ mode: 'stick', big: '一個字', tone, hint, a: 'A 鍵的字', b: 'B 鍵的字' }`。`a`、`b` 可以隨狀態換（拿到球「丟」、沒球「閃」）；`b: ''` 把 B 鍵藏起來。`big` 適合放名次或狀態（「1」「暈」「衝」）。 |
+| 排行榜 | `hud()` 多回一個 `list: [[選手, '右邊小字'], …]`（照名次排好）→ 大螢幕左上角出現排行榜，名次變動會滑動。可以跟 `{a, b, unit}`、`{a, b, say, tone}` 一起用。 |
+| 俯瞰鏡頭 | 鏡頭高過 8 公尺會被萬國旗擋住。項目加 `open: true` 就會把旗子收起來。俯瞰整個場地時 `V.lens(鏡頭到主角的距離, 清楚範圍, 0.1 以下)`，不然整片糊掉。 |
+| 節目單 | 放在 `games/index.js` 的「競技場」那一場（`extra: true`，不算進「全天比一輪」）。`at` 用 12:00、12:20、12:40（午休加映），`time: 'noon'`。 |
+
+設計時要多想三件事：
+
+1. **所有人在同一個畫面上**，沒有分割畫面。最多 16 個人，角色和車要做得大、顏色要分明（紅隊紅、白隊白底藍邊），頭上的名牌是認人的主要方法。鏡頭把所有真人框進去；人少的時候拉近。
+2. **手機上的虛擬搖桿不精準**，而且玩家眼睛在大螢幕上、看不到自己的拇指。不要設計需要精準角度或快速連續切換方向的操作；輔助瞄準、自動轉向補正、寬一點的判定都要給。
+3. **不要淘汰制**。被打到、掉下去都是罰幾秒再回來，每個人從頭玩到尾。
+
+多的音效：jump 跳、skid 甩尾、bump 碰撞、rev 引擎加速、lap 過一圈、fall 掉下去、throw 丟、catch 接到、item 撿到道具、horn 喇叭、boing 彈一下。
+
+Three.js 只打包了一部分（`tools/three-kit.entry.js`）：幾何有 Box、Sphere、Cylinder、Capsule、Cone、Plane、Circle、Ring、Torus、Lathe、Tube、Shape、Extrude、Icosahedron、Octahedron、Tetrahedron、Dodecahedron、RoundedBox；曲線有 CatmullRomCurve3、QuadraticBezierCurve3、CubicBezierCurve3、LineCurve3、CurvePath、Shape、Path。沒列到的（例如 Sprite、Raycaster、TextGeometry、各種 Loader、OrbitControls）都沒有，不要用。
+
+拍圖檢查用 `tools/look.mjs`（全部電腦選手自己打）：
+
+```
+flock /tmp/ydh-render.lock env NODE_PATH=$(npm root -g) GAME=你的id N=8 AT=3,12,25 TRY=1 RES=1 node tools/ui.mjs tools/look.mjs
+python3 tools/sheet.py 合成.jpg 2 900 你的id8-try.jpg 你的id8-p0.jpg 你的id8-p1.jpg 你的id8-res.jpg   # 拼成一張，在 tests/shots/
+```
 
 ## 叫 AI 大量做
 

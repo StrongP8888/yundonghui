@@ -55,7 +55,7 @@ console.log('手勢偵測');
 // ───────── 項目對局 ─────────
 function play(mod, sizes, seed) {
   const rng = K.rng32(seed), ps = []; let pads = 0;
-  sizes.forEach((n, t) => { for (let i = 0; i < n; i++) ps.push({ pid: `b${t}${i}`, name: `電腦${t}${i}`, team: t, bot: true, i: ps.length }); });
+  sizes.forEach((n, t) => { for (let i = 0; i < n; i++) ps.push({ pid: `b${t}${i}`, name: `電腦${t}${i}`, team: t, bot: true, i: ps.length, an: { x: 0, y: 0, n: 0, b: 0 } }); });
   const env = { ps, team: [0, 1].map(t => ps.filter(p => p.team === t)), rng, K, sfx() {}, fx() {}, note() {}, pads() { pads++; }, pop() {}, say() {}, music() {} };
   const g = mod.make(env), dt = 1 / 60; let t = 0;
   while (t < mod.secs && !g.over) { for (const p of ps) g.bot(p, dt); g.update(dt); t += dt; if (Math.round(t * 60) % 240 === 0) { for (const p of ps) if (!g.pad(p)?.mode) throw new Error('手把沒有模式'); g.hud(); } }
@@ -64,9 +64,10 @@ function play(mod, sizes, seed) {
   const sc = g.score(); if (!sc.team.every(Number.isFinite)) throw new Error('分數不是數字');
   const d = sc.team[0] - sc.team[1]; return { win: Math.abs(d) <= (sc.eps ?? 1e-9) ? -1 : d > 0 ? 0 : 1, t, early: !!g.over, show: sc.show || sc.team.map(v => String(Math.round(v))) };
 }
-const RUNS = +process.env.RUNS || 150;
+const RUNS = +process.env.RUNS || 150, ONLY = (process.env.ONLY || '').split(',').filter(Boolean); // ONLY=kart,dodge 只測這幾項
 console.log(`\n項目對局（電腦對電腦，每種人數 ${RUNS} 場）`);
 for (const mod of GAMES) {
+  if (ONLY.length && !ONLY.includes(mod.id)) continue;
   for (const sizes of [[1, 1], [2, 2], [4, 4], [3, 2], [8, 8]]) {
     const w = [0, 0, 0]; let tt = 0, early = 0, err = null, sample = '';
     try { for (let s = 1; s <= RUNS; s++) { const r = play(mod, sizes, s * 977 + mod.id.length); w[r.win + 1]++; tt += r.t; early += r.early; if (s === 1) sample = r.show.join(' : '); } } catch (e) { err = e; }
