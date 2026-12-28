@@ -43,7 +43,7 @@ function sendPhoto(p) { // 大頭照切塊送，三種線路的單則上限不�
   if (!p.link?.open) return; p.photo = show.photo(p); if (!p.photo) return; const n = Math.ceil(p.photo.length / (p.link.mtu || 2400)), k = (p.pk = (p.pk || 0) + 1); for (let i = 0; i < n; i++) p.link.send({ t: 'img', k, i, n, d: p.photo.slice(i * p.link.mtu, (i + 1) * p.link.mtu) });
 }
 function onMsg(p, m) {
-  if (m.t === 'pong') { p.rtt = Math.max(0, Math.round(performance.now() - m.ts)); return; } const here = S.roster.includes(p);
+  if (m.t === 'pong') { const r = Math.max(0, Math.round(performance.now() - m.ts)); (p.rs ||= []).push(r); if (p.rs.length > 5) p.rs.shift(); p.rtt = [...p.rs].sort((x, y) => x - y)[p.rs.length >> 1]; return; } /* 延遲取最近五次的中位數：單獨一次卡頓不會讓「扣掉延遲」的遊戲（揮的時機、跟拍）判錯 */ if (m.t === 'mark') { p.mark = m.n; return; } /* 測試工具用來確認「前面的訊息都到了」（tools/hand.mjs 的 sync、back） */ const here = S.roster.includes(p);
   if (m.t === 'ev') {
     if (m.k === 'tap') { if (p === cap()) capAct(String(m.b)); return; }
     if (m.k === 'a' || m.k === 'b') { const d = m.d ? 1 : 0, bit = m.k === 'a' ? 1 : 2; p.an.b = d ? p.an.b | bit : p.an.b & ~bit; if (!here || !STICK()) return; if (S.phase === 'play') S.game.input(p, { k: m.k, d }); else if (S.phase === 'intro' && d) { hop(p); tried(p, 0.5); } return; } // 搖桿模式的兩顆鍵：按下 d=1、放開 d=0

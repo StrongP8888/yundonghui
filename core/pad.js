@@ -131,6 +131,7 @@ function leave(msg) { S.left = true; const l = S.link; S.link = null; if (l) { l
 function onMsg(m) {
   if (!m) return; S.last = Date.now();
   if (m.t === 'ping') { send({ t: 'pong', ts: m.ts }); if (m.rtt != null) { S.rtt = m.rtt; netEl.textContent = m.rtt < 90 ? '連線順' : m.rtt < 220 ? '連線普通' : '連線慢'; } }
+  else if (m.t === 'echo') send({ t: 'mark', n: m.n }); /* 測試工具用：照順序處理到這一則，代表主機前面送的都收到了（tools/hand.mjs 的 back） */
   else if (m.t === 'wel') { S.me = m; S.team = m.team; S.name = m.name; P.dataset.team = m.team; look = m.look; store.set('look', JSON.stringify(look)); who.replaceChildren(h('i', String(m.num)), m.name); if (S.view === 'play') draw(); setTone(P.dataset.tone); }
   else if (m.t === 'img') { if (S.im?.k !== m.k) S.im = { k: m.k, a: [] }; S.im.a[m.i] = m.d; if (S.im.a.filter(x => x != null).length === m.n) { S.photo = S.im.a.join(''); if (S.view === 'play') { S.key = ''; draw(); } } }
   else if (m.t === 'pad') { const was = S.pad.mode; S.pad = m; if (m.mode !== was) { M.noisePk = 0; S.tx = 0; S.charge = 0; ST.kb.clear(); ST.a = ST.b = 0; ST.x = ST.y = 0; ST.id = -1; PL.id = -1; PL.p = 0; } if (S.view === 'play') draw(); }

@@ -17,7 +17,8 @@
 //   pad()                      手機現在收到的指示（mode、big、hint、tone…）；text() 是手機畫面上看得到的字
 //   onPhone('運算式')           在手機那一頁算一個值（__pad.S 手把狀態、__pad.M 感測器），例如把感測器擺成「正在揮」：onPhone('(__pad.M.wState = 1, __pad.M.wPeak = 2)')
 //   shot('名字') / pshot('名字')  拍大螢幕／拍手機（存到 tests/shots/）
-//   log(...)                   印出來；sleep(毫秒) 等真實時間（訊息來回要一點時間，上面的動作都已經內含等待）
+//   log(...)                   印出來；sleep(毫秒) 等真實時間（上面的動作都會等到主機真的收到才回來，pad()、text()、pshot() 會等手機收到主機最新的畫面，機器再忙也一樣）
+//   sync() / back()            自己用 onPhone() 讓手機送了東西之後，等主機收到／主機改了狀態之後，等手機收到（通常不用自己叫）
 const E = process.env, id = E.GAME, N = E.N ?? 3;
 export const opts = { q: `demo=${N}&q=${E.Q || 'low'}`, w: 1280, h: 720 };
 export default async ({ run, ok, shot, pshot, host, phone, sleep }) => {
@@ -30,18 +31,22 @@ export default async ({ run, ok, shot, pshot, host, phone, sleep }) => {
   await until("S.phase==='menu'", 900); await run(0.3); await host(i => __ydh.sel(i), id); await run(0.5); await ok(); await run(0.5);
   if (E.AT === 'try') { await until("S.phase==='intro'&&S.t>2.6"); await run(0.1); } else { await until("S.phase==='play'"); await run(0.05); } await sleep(350);
   const send = o => a.evaluate(o => __pad.S.link?.send(o), o), btns = () => a.$$('.touch button'), pd = async (b, t) => b?.dispatchEvent(t, { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true });
+  // 機器很忙的時候，訊息可能比固定的等待晚到。兩個方向各做一道閘門：sync() 等主機收到手機剛剛送的所有訊息；back() 等手機收到主機剛剛送的所有訊息（訊息照順序到，所以收到記號就代表前面的都到了）
+  let mk = 0; const real = "__ydh.S.ps.find(p => !p.bot)";
+  const sync = async () => { const n = ++mk; await send({ t: 'mark', n }); for (let k = 0; k < 240; k++) { if (await host(new Function('n', `return ${real}?.mark === n;`), n)) return; await sleep(25); } console.log('（等了 6 秒，主機還沒收到手機的訊息）'); };
+  const back = async () => { const n = ++mk; await host(new Function('n', `${real}?.link?.send({ t: 'echo', n });`), n); for (let k = 0; k < 240; k++) { if (await host(new Function('n', `return ${real}?.mark === n;`), n)) return; await sleep(25); } console.log('（等了 6 秒，手機還沒回應主機的訊息）'); };
   const H = {
-    run, until, st, log, sleep, me: await st('me'), shot, pshot: n => pshot(a, n),
-    stick: async (x, y, A = 0, B = 0) => { await a.evaluate(([x, y, A, B]) => __pad.stick(x, y, A, B), [x, y, A, B]); await sleep(180); },
-    drag: async (dx, dy) => { const z = await a.locator('.pz').boundingBox(), cx = z.x + z.width / 2, cy = z.y + z.height * 0.25; await a.mouse.move(cx, cy); await a.mouse.down(); await a.mouse.move(cx + dx, cy + dy, { steps: 6 }); await sleep(220); },
-    release: async () => { await a.mouse.up(); await sleep(220); },
+    run, until, st, log, sleep, me: await st('me'), shot, pshot: async n => { await back(); return pshot(a, n); }, sync, back,
+    stick: async (x, y, A = 0, B = 0) => { await a.evaluate(([x, y, A, B]) => __pad.stick(x, y, A, B), [x, y, A, B]); await sleep(180); await sync(); },
+    drag: async (dx, dy) => { const z = await a.locator('.pz').boundingBox(), cx = z.x + z.width / 2, cy = z.y + z.height * 0.25; await a.mouse.move(cx, cy); await a.mouse.down(); await a.mouse.move(cx + dx, cy + dy, { steps: 6 }); await sleep(220); await sync(); },
+    release: async () => { await a.mouse.up(); await sleep(220); await sync(); },
     pull: async (dx, dy) => { await H.drag(dx, dy); await H.release(); },
-    hold: async i => { await pd((await btns())[i], 'pointerdown'); await sleep(150); }, up: async i => { await pd((await btns())[i], 'pointerup'); await sleep(150); },
-    tap: async i => { const b = (await btns())[i]; if (!b) return log('沒有第', i, '顆觸控鍵，現在有：', await Promise.all((await btns()).map(x => x.textContent()))); await pd(b, 'pointerdown'); await sleep(40); await pd(b, 'pointerup'); await sleep(130); },
-    key: async () => { const b = await a.$('.touch button.key'); if (!b) return log('手機上沒有那顆螢幕鍵（pad 沒給 key）'); await pd(b, 'pointerdown'); await sleep(40); await pd(b, 'pointerup'); await sleep(130); },
-    swing: async () => { await send({ t: 'ev', k: 'swing', p: 0.7 }); await sleep(130); }, shake: async (n = 1) => { for (let k = 0; k < n; k++) { await send({ t: 'ev', k: 'shake', p: 0.6 }); await sleep(55); } await sleep(100); },
-    tilt: async x => { await a.evaluate(x => { __pad.S.tx = x; window.__calm = true; __pad.M.tiltDeg = x ? Math.sign(x) * (3 + 35 * Math.abs(x)) : 0; }, x); await sleep(200); }, /* 沒體感的手機是按住左右鍵的值；有體感的直接把「歪幾度」擺成那個值（3 度以內不算、38 度到底） */
-    pad: () => a.evaluate(() => __pad.S.pad), text: () => a.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').trim()), onPhone: expr => a.evaluate(src => new Function('return (' + src + ');')(), expr),
+    hold: async i => { await pd((await btns())[i], 'pointerdown'); await sleep(150); await sync(); }, up: async i => { await pd((await btns())[i], 'pointerup'); await sleep(150); await sync(); },
+    tap: async i => { const b = (await btns())[i]; if (!b) return log('沒有第', i, '顆觸控鍵，現在有：', await Promise.all((await btns()).map(x => x.textContent()))); await pd(b, 'pointerdown'); await sleep(40); await pd(b, 'pointerup'); await sleep(130); await sync(); },
+    key: async () => { const b = await a.$('.touch button.key'); if (!b) return log('手機上沒有那顆螢幕鍵（pad 沒給 key）'); await pd(b, 'pointerdown'); await sleep(40); await pd(b, 'pointerup'); await sleep(130); await sync(); },
+    swing: async () => { await send({ t: 'ev', k: 'swing', p: 0.7 }); await sleep(60); await sync(); }, shake: async (n = 1) => { for (let k = 0; k < n; k++) { await send({ t: 'ev', k: 'shake', p: 0.6 }); await sleep(30); } await sync(); },
+    tilt: async x => { await a.evaluate(x => { __pad.S.tx = x; window.__calm = true; __pad.M.tiltDeg = x ? Math.sign(x) * (3 + 35 * Math.abs(x)) : 0; }, x); await sleep(200); await sync(); }, /* 沒體感的手機是按住左右鍵的值；有體感的直接把「歪幾度」擺成那個值（3 度以內不算、38 度到底） */
+    pad: async () => { await back(); return a.evaluate(() => __pad.S.pad); }, text: async () => { await back(); return a.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').trim()); }, onPhone: expr => a.evaluate(src => new Function('return (' + src + ');')(), expr),
   };
   const AF = Object.getPrototypeOf(async function () {}).constructor;
   try { await new AF(...Object.keys(H), E.DO)(...Object.values(H)); } catch (e) { console.log('DO 出錯：', e.stack?.slice(0, 600) || e); }
