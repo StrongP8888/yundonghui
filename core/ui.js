@@ -40,7 +40,7 @@ export class UI {
   // ───── 項目開場：說明＋試手把 ─────
   intro({ mod, no, of, humans, cap }) {
     const chips = new Map(humans.map(p => [p, h('div.chip.' + TC[p.team] + (p.tried ? '.ok' : ''), h('i', String(p.num)), p.name, CHECK())]));
-    const strip = h('div.strip', gesture(mod.mode), h('div', of > 1 ? h('div.no', `第 ${no} 項，共 ${of} 項`) : null, h('div.txt', mod.how)), humans.length ? h('div.try', h('h3', '現在就試試看'), h('div.chips', [...chips.values()])) : null);
+    const strip = h('div.strip', gesture(mod.mode), h('div', of > 1 ? h('div.no', `第 ${no} 項，共 ${of} 項`) : null, h('div.txt', mod.how), mod.key ? h('div.key', '手機螢幕上還有一顆', h('b', mod.key), '鍵') : null), humans.length ? h('div.try', h('h3', '現在就試試看'), h('div.chips', [...chips.values()])) : null);
     this.open('intro', strip); rise(strip, 350); this.u = p => { const c = chips.get(p); if (c && !c.classList.contains('ok')) { c.classList.add('ok'); c.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: 260 }); } };
   }
   ready() { const f = new Flip('zh', '　　　'); f.el.classList.add('big'); this.open('ready', f.el); this.u = (w, tone) => { f.tone(tone || ''); f.set(w, 60); if (tone) f.el.animate([{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], { duration: 320 }); }; }

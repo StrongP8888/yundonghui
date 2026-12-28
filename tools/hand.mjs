@@ -13,7 +13,7 @@
 //   tap(i) / hold(i) / up(i)   點一下／按住／放開第 i 顆觸控鍵（0 起算，例如「左／打！／右」；沒有體感的手機才有）
 //   key()                      點項目另外要的那顆螢幕鍵（pad 有 key 的項目，有沒有體感都有）
 //   swing() / shake(n)         直接送「揮一下」／「搖 n 下」（等於有體感的手機做了那個動作）
-//   tilt(x)                    手機歪到 x（-1～1，會一直保持）
+//   tilt(x)                    手機歪到 x（-1～1，會一直保持；有體感、沒體感的手機都可以用）
 //   pad()                      手機現在收到的指示（mode、big、hint、tone…）；text() 是手機畫面上看得到的字
 //   shot('名字') / pshot('名字')  拍大螢幕／拍手機（存到 tests/shots/）
 //   log(...)                   印出來；sleep(毫秒) 等真實時間（訊息來回要一點時間，上面的動作都已經內含等待）
@@ -21,7 +21,7 @@ const E = process.env, id = E.GAME, N = E.N ?? 3;
 export const opts = { q: `demo=${N}&q=${E.Q || 'low'}`, w: 1280, h: 720 };
 export default async ({ run, ok, shot, pshot, host, phone, sleep }) => {
   if (!id || !E.DO) { console.log('要給 GAME 和 DO，用法看 tools/hand.mjs 最上面'); return; }
-  const a = await phone('p1', { motion: !!E.MOTION, w: 390, h: 664 }); await a.fill('#name', '真人'); await a.click('.big'); await a.waitForFunction(() => __pad.S.me); await sleep(600); await run(0.5);
+  const a = await phone('p1', { motion: !!E.MOTION, w: 390, h: 664 }); await a.fill('#name', '真人'); await a.click('.big'); await a.waitForFunction(() => __pad.S.me); if (E.MOTION) await a.evaluate(() => { window.__calm = true; }); /* 假感測器不要自己亂搖亂揮，動作全部由 DO 下指令 */ await sleep(600); await run(0.5);
   await a.click('#foot .big'); await run(0.5); await sleep(500); await run(1.0);
   const ev = (fn, arg) => host(([src, arg]) => { const S = __ydh.S, game = S.game, st = game?.st, me = S.roster.find(p => !p.bot)?.i ?? -1; return new Function('S', 'st', 'game', 'me', 'arg', src)(S, st, game, me, arg); }, [fn, arg]);
   const until = (cond, max = 20000) => host(([cond, max]) => { const f = new Function('S', 'st', 'game', 'me', `return (${cond});`); for (let k = 0; k < max; k++) { const S = __ydh.S, game = S.game, st = game?.st, me = S.roster.find(p => !p.bot)?.i ?? -1; try { if (f(S, st, game, me)) return k; } catch (e) { /* 比賽還沒開始時 st 是空的 */ } __ydh.tick(); } return -1; }, [cond, max]);
@@ -39,7 +39,7 @@ export default async ({ run, ok, shot, pshot, host, phone, sleep }) => {
     tap: async i => { const b = (await btns())[i]; if (!b) return log('沒有第', i, '顆觸控鍵，現在有：', await Promise.all((await btns()).map(x => x.textContent()))); await pd(b, 'pointerdown'); await sleep(40); await pd(b, 'pointerup'); await sleep(130); },
     key: async () => { const b = await a.$('.touch button.key'); if (!b) return log('手機上沒有那顆螢幕鍵（pad 沒給 key）'); await pd(b, 'pointerdown'); await sleep(40); await pd(b, 'pointerup'); await sleep(130); },
     swing: async () => { await send({ t: 'ev', k: 'swing', p: 0.7 }); await sleep(130); }, shake: async (n = 1) => { for (let k = 0; k < n; k++) { await send({ t: 'ev', k: 'shake', p: 0.6 }); await sleep(55); } await sleep(100); },
-    tilt: async x => { await a.evaluate(x => { __pad.S.tx = x; window.__calm = true; __pad.M.tilt = x; }, x); await sleep(200); },
+    tilt: async x => { await a.evaluate(x => { __pad.S.tx = x; window.__calm = true; __pad.M.tiltDeg = x ? Math.sign(x) * (3 + 35 * Math.abs(x)) : 0; }, x); await sleep(200); }, /* 沒體感的手機是按住左右鍵的值；有體感的直接把「歪幾度」擺成那個值（3 度以內不算、38 度到底） */
     pad: () => a.evaluate(() => __pad.S.pad), text: () => a.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').trim()),
   };
   const AF = Object.getPrototypeOf(async function () {}).constructor;

@@ -29,7 +29,12 @@ import paint from './paint.js';
 import hoops from './hoops.js';
 import rodeo from './rodeo.js';
 import duel from './duel.js';
-import stick from './_stick.js'; // 日式場還沒有遊戲之前，先放範本佔位
+import borrow from './borrow.js';
+import suika from './suika.js';
+import janken from './janken.js';
+import face from './face.js';
+import goldfish from './goldfish.js';
+import hanabi from './hanabi.js';
 
 export const SESSIONS = [
   { name: '上午場', games: [tug, simon, toss, stilts, roll, catch_] },
@@ -37,6 +42,6 @@ export const SESSIONS = [
   { name: '競技場', extra: true, mode: 'stick', note: '這一場手機橫著拿。左手搖桿，右手兩顆鍵', games: [kart, dodge, gauntlet, soccer, cavalry] },
   { name: '趣味場', extra: true, mode: 'pull', note: '這一場手機直著拿。有的用揮的，有的用手指拉', games: [bowling, roach, golf, curling] },
   { name: '美式場', extra: true, note: '美國姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [football, trucks, paint, hoops, rodeo, duel] },
-  { name: '日式場', extra: true, note: '日本姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [stick] },
+  { name: '日式場', extra: true, note: '日本姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [borrow, suika, janken, face, goldfish, hanabi] },
 ];
 export const GAMES = SESSIONS.flatMap(s => s.games);

@@ -7,7 +7,7 @@ export default async ({ run, ok, host, sleep }) => {
   const until = (c, max = 40000) => host(([c, max]) => { for (let k = 0; k < max; k++) { const S = __ydh.S, st = S.game?.st; if (eval(c)) return k; __ydh.tick(); } return -1; }, [c, max]);
   await ok(); await run(0.5); await sleep(300);
   for (const id of ids) {
-    await until("S.phase==='menu'", 600); await run(0.2); await host(i => __ydh.sel(i), id); await ok(); await run(0.5); const out = [];
+    await until("S.phase==='menu'", 600); await run(0.2); await host(i => __ydh.sel(i), id); await ok(); await run(0.5); await until("S.phase==='play'", 3000); const out = []; /* 先等說明和練習走完，進到比賽才量 */
     for (const t of (E.AT || '8,25,45').split(',')) { if ((await until(`S.phase!=='play'||S.t>=${+t}`)) < 0 || (await host(() => __ydh.S.phase)) !== 'play') break; await run(0.05); await sleep(250); out.push(await host(() => { const s = __ydh.show.stage, i = s.r.info; s.draw(); let n = 0; s.scene.traverse(o => { if (o.isMesh && o.visible) n++; }); return [i.render.calls, Math.round(i.render.triangles / 1000), n, i.memory.geometries, i.memory.textures]; })); }
     console.log(`${id}（${E.N || 16} 人）：` + out.map(([c, tr, n]) => `畫 ${c} 次／${tr} 千個三角形／${n} 個物件`).join('　') + (out.length ? `　幾何 ${out.at(-1)[3]}、貼圖 ${out.at(-1)[4]}` : '沒有進到比賽'));
     await host(() => __ydh.abort()); await run(0.6); await sleep(200);
