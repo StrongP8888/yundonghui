@@ -36,7 +36,7 @@ export default {
         const i = p.i, o = { mode: 'any', lr: '抓緊' };
         if (st.s[i]) return { ...o, big: '飛', tone: 'stop', hint: '被甩下來了，馬上爬回去' };
         if (st.sp.on) return st.shk[i] >= st.nd[i] ? { ...o, big: '穩', tone: 'go', hint: '抓牢了！撐到牛停下來' } : st.nd[i] === NEEDK ? { ...o, big: '抓', tone: 'stop', hint: '快連點「抓緊」！' } : { ...o, big: '搖', tone: 'stop', hint: '用力搖！抓緊！' };
-        return low[i] ? { ...o, big: '險', tone: 'next', hint: '快掉了！跟著牛歪' } : { ...o, big: '歪', tone: 'go', hint: '牛往哪邊歪，手機跟著歪' };
+        return low[i] ? { ...o, big: '險', tone: 'next', hint: '快掉了！跟著牛歪' } : { ...o, big: '歪', tone: 'go', hint: p.touch ? '牛往哪邊歪，就按那一邊' : '牛往哪邊歪，手機跟著歪' };
       },
       analog(p, a) { const x = K.clamp(a.x || 0, -1, 1), m = Math.abs(x); tx[p.i] = x; if (m > 0.02 && m < 0.98) mid[p.i] = st.t; }, // mid：上次收到「不是 -1、0、1」的傾斜是什麼時候，用來認出按鍵玩家
       input(p, e) { if (e.k === 'shake' || e.k === 'swing') squeeze(p); },
