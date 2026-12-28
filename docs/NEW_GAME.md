@@ -64,7 +64,7 @@ export default {
 - 回饋：
   - `env.fx(p, 'good'|'bad'|'go', '兩三個字')` 那支手機閃一下並震動。
   - `env.pop(p, '完美', ''|'good'|'bad'|'big')` 大螢幕上那個人頭頂跳出判定字。一拍一次以內，不要洗版。
-  - `env.sfx(名字)` 音效：drum、kill、gun、whistle、thud、pop、soft、boost、tick、beep、ready、red、good、bad、win、flip、crack（打到球）、whoosh（揮空）、splash（水）、ding（加分）。
+  - `env.sfx(名字)` 音效：drum、kill、gun、whistle、thud、pop、soft、boost、tick、beep、ready、red、good、bad、win、flip、crack（打到球）、whoosh（揮空）、splash（水）、ding（加分）、jump、skid（甩尾）、bump（碰撞）、rev（引擎）、lap、fall、throw、catch、item、horn、boing、clap，以及 moo（牛）、buzzer（時間到的蜂鳴器）、swish（空心入網）、bell（鐘）、splat（砸在臉上）、crash（車撞車）、spray（噴漆）。
   - `env.say('老師說，搖一搖')` 大螢幕念出來（瀏覽器沒有中文語音就不出聲，所以畫面上一定要有同樣的字）。
   - `env.music(true)` 音樂停、`env.music(false)` 接著放、`env.music('dip')` 頓一下騙人。
   - `env.note(p, '名字')` 累計次數，頒獎用（配合上面的 `awards`）。
@@ -136,6 +136,10 @@ python3 tools/sheet.py 合成.jpg 2 900 你的id8-try.jpg 你的id8-p0.jpg 你�
 | 電腦選手 | 直接呼叫 `this.input(p, { k: 'pull', x, y, p })`。想讓示範畫面也有瞄準線，先把 `p.an` 設成瞄準中（`b = 1`），過零點幾秒再射。 |
 | 目標永遠在同一邊 | 方向是畫面方向，所以目標在畫面右邊時，要「往左拉」才會往右射。第一次玩的人聽到「往後拉」都是往自己這邊（手機下方）拉，所以目標固定在一個方向的遊戲（臉盆冰壺），真人的輸入要轉 90 度：往後拉＝往前。看 `games/curling.js` 的 `fwd()`，規則和瞄準線兩邊都要轉。目標會到處跑的遊戲（迷你高球）維持畫面方向。 |
 | 節目單 | 放在「趣味場」（`extra: true`）。`at` 接在 17:50 後面，`time: 'late'`。 |
+
+### 美式場
+
+第五頁「美式場」放美國人從小玩到大的題材（美式足球、籃球、怪獸卡車、牛仔競技、園遊會），操作方式不限。`at` 排在 18:10 之後（傍晚到夜間），`time` 用 `'golden'`（夕陽）或 `'dusk'`（天黑、球場大燈亮）。場景可以放英文招牌字，但不要用任何真實的聯盟、球隊、品牌名稱和標誌。
 
 體感項目要「左右傾斜＋揮」兩個一起用（`games/bowling.js`、`games/roach.js`）：項目的 `mode` 寫 `'swing'`，比賽中 `pad(p)` 回 `{ mode: 'any', lr: '丟！', … }`。`lr` 是給沒有體感的手機用的：觸控鍵會變成「左／丟！／右」三顆。剛揮完那零點一秒手機的角度很亂，不要拿來用（保齡球出手後 0.12 秒不讀傾斜）。
 

@@ -48,6 +48,14 @@ export class Sfx {
       case 'fall': T(880, 0.42, { type: 'sine', to: 170, v: 0.3 }); break; case 'throw': Z(0.16, { f: 520, to: 2500, q: 1.6, v: 0.3, a: 0.03 }); break; case 'catch': Z(0.06, { f: 1400, q: 1.2, v: 0.5 }); T(300, 0.08, { type: 'sine', to: 200, v: 0.3 }); break;
       case 'item': T(660, 0.08, { type: 'square', v: 0.13, lp: 3000 }); T(990, 0.08, { type: 'square', v: 0.13, lp: 3000, at: 0.07 }); T(1320, 0.16, { type: 'square', v: 0.13, lp: 3000, at: 0.14 }); break;
       case 'horn': for (const f of [392, 494]) T(f, 0.5, { type: 'sawtooth', v: 0.13, lp: 1900, sus: 0.9, a: 0.02 }); break; case 'boing': T(240, 0.22, { type: 'sine', to: 520, v: 0.34 }); T(480, 0.2, { type: 'sine', to: 1040, v: 0.1 }); break;
+      // 美式場用的：牛叫、蜂鳴器（時間到）、空心入網、鐘、奶油派砸臉、車撞車、噴漆
+      case 'moo': T(150, 0.75, { type: 'sawtooth', to: 104, v: 0.3, lp: 620, a: 0.08, sus: 0.85 }); T(226, 0.6, { type: 'sawtooth', to: 158, v: 0.12, lp: 900, a: 0.1, at: 0.04 }); break;
+      case 'buzzer': for (const f of [233, 247, 466]) T(f, 0.8, { type: 'square', v: 0.11, lp: 2400, sus: 0.95, a: 0.01 }); break;
+      case 'swish': Z(0.22, { f: 5200, to: 1700, q: 1.1, v: 0.34, a: 0.01 }); Z(0.1, { f: 2400, q: 2, v: 0.16, at: 0.1 }); break;
+      case 'bell': for (const [f, v] of [[523, 0.3], [1046, 0.16], [1571, 0.1], [2090, 0.05]]) T(f, 1.6, { type: 'sine', v }); Z(0.03, { f: 2200, v: 0.2 }); break;
+      case 'splat': Z(0.16, { f: 700, to: 240, q: 0.7, v: 0.7 }); T(210, 0.12, { type: 'sine', to: 90, v: 0.4 }); Z(0.1, { f: 2600, q: 1, v: 0.16, at: 0.03 }); break;
+      case 'crash': Z(0.28, { f: 1900, to: 500, q: 0.6, v: 0.6 }); T(95, 0.3, { type: 'sine', to: 45, v: 0.6 }); Z(0.12, { f: 4200, q: 2.5, v: 0.2, at: 0.05 }); break;
+      case 'spray': Z(0.3, { f: 4800, to: 3400, q: 0.8, v: 0.18, a: 0.04 }); break;
       case 'clap': for (let i = 0; i < 26; i++) Z(0.03, { f: 1400 + Math.random() * 1600, q: 1.2, v: 0.1 + Math.random() * 0.06, at: Math.random() * 1.5 }); break;
     }
   }
