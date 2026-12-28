@@ -69,14 +69,14 @@ export class Sfx {
       case 'kick': T(150, 0.14, { type: 'sine', to: 55, v: 0.8, a: 0.003 }); Z(0.03, { f: 1800, q: 0.8, v: 0.3 }); break; /* 踢球「砰」 */
       case 'cowbell': for (const f of [540, 806]) T(f, 0.32, { type: 'square', v: 0.16, lp: 2600, a: 0.002 }); Z(0.02, { f: 2400, q: 2, v: 0.12 }); break; /* 牛鈴「叩」（滑雪場邊觀眾搖的那種） */
       case 'baa': [0, 0.11, 0.22, 0.33].forEach((at, i) => T(500 - i * 14, 0.1, { type: 'sawtooth', v: 0.2, lp: 1500, a: 0.012, at })); break; /* 羊叫「咩～」 */
-      case 'bark': for (const at of [0, 0.17]) { T(310, 0.09, { type: 'square', to: 170, v: 0.3, lp: 1400, a: 0.004, at }); Z(0.06, { f: 900, q: 0.7, v: 0.3, at }); } break; /* 狗叫「汪汪」 */
+      case 'bark': for (const at of [0, 0.17]) { T(310, 0.09, { type: 'square', to: 170, v: 0.22, lp: 1400, a: 0.004, at }); Z(0.06, { f: 900, q: 0.7, v: 0.22, at }); } break; /* 狗叫「汪汪」 */
       case 'oink': for (const at of [0, 0.16]) { T(180, 0.12, { type: 'sawtooth', to: 260, v: 0.3, lp: 700, a: 0.01, at }); Z(0.1, { f: 500, q: 2.2, v: 0.3, at }); } break; /* 豬叫「齁齁」 */
       case 'fanfare': [[392, 0, 0.11], [523, 0.12, 0.11], [659, 0.24, 0.11], [784, 0.36, 0.5]].forEach(([f, at, d]) => { for (const x of [-6, 6]) T(f, d, { type: 'sawtooth', v: 0.13, lp: 3000, det: x, a: 0.012, sus: 0.8, at }); }); break; /* 號角「答答答答～」 */
       case 'ting': T(2637, 0.4, { type: 'sine', v: 0.22, a: 0.002 }); T(3951, 0.25, { type: 'sine', v: 0.1, a: 0.002 }); Z(0.012, { f: 5200, q: 2, v: 0.2 }); break; /* 劍尖相碰「叮」 */
       case 'laser': T(1900, 0.16, { type: 'square', to: 420, v: 0.16, lp: 4200, a: 0.003 }); T(950, 0.16, { type: 'sine', to: 210, v: 0.18 }); break; /* 雷射槍「咻」 */
       case 'crumble': Z(0.7, { f: 300, to: 110, q: 0.5, v: 0.75, a: 0.02 }); T(70, 0.5, { type: 'sine', to: 38, v: 0.5 }); [0.1, 0.22, 0.37, 0.5].forEach(at => Z(0.06, { f: 800 + at * 900, q: 1.2, v: 0.25, at })); break; /* 石牆垮下來 */
       case 'twang': T(190, 0.5, { type: 'triangle', to: 150, v: 0.4, a: 0.003 }); T(380, 0.35, { type: 'sine', to: 300, v: 0.15, a: 0.003 }); T(96, 0.3, { type: 'sine', v: 0.25 }); break; /* 竿子、投石機彈出去「登～」 */
-      case 'drumroll': for (let i = 0; i < 16; i++) Z(0.035, { f: 1700, q: 0.7, v: 0.1 + i * 0.012, at: i * 0.05 }); Z(0.12, { f: 1900, q: 0.6, v: 0.4, at: 0.82 }); T(160, 0.2, { type: 'sine', to: 60, v: 0.5, at: 0.82 }); break; /* 小鼓滾奏，最後一下（約 0.9 秒） */
+      case 'drumroll': for (let i = 0; i < 16; i++) Z(0.035, { f: 1700, q: 0.7, v: 0.05 + i * 0.006, at: i * 0.05 }); Z(0.12, { f: 1900, q: 0.6, v: 0.17, at: 0.82 }); T(160, 0.2, { type: 'sine', to: 60, v: 0.22, at: 0.82 }); break; /* 小鼓滾奏，最後一下（約 0.9 秒） */
       case 'accord': for (const f of [262, 330, 392, 523]) for (const x of [-9, 9]) T(f, 0.45, { type: 'sawtooth', v: 0.05, lp: 2400, det: x, a: 0.05, sus: 0.9 }); break; /* 手風琴一個和弦 */
       case 'snow': Z(0.16, { f: 2600, to: 1200, q: 0.6, v: 0.3, a: 0.02 }); Z(0.08, { f: 700, q: 0.8, v: 0.15, at: 0.03 }); break; /* 雪「沙」 */
       case 'cheer': Z(0.5, { f: 1100, to: 1700, q: 0.5, v: 0.4, a: 0.06 }); for (const f of [330, 415, 494]) T(f, 0.4, { type: 'sawtooth', v: 0.04, lp: 1800, a: 0.06, sus: 0.8 }); break; /* 一大群人「喔～」 */
