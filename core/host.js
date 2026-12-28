@@ -105,7 +105,7 @@ function startGame() {
   return change('intro', () => { Object.assign(S, { mod, roster, env, game: mod.make(env), secs: +qparam('secs') || mod.secs, res: null, beep: -1, hist: [], ok: 0 }); S.played++; show.open('event', { mod, game: S.game, env }); show.title(mod.name); ui.intro({ mod, no: S.qi + 1, of: S.queue.length, humans: roster.filter(p => !p.bot) }); sfx.music(null); setTimeout(() => sfx.play('drum'), 700); });
 }
 function ready() { show.titleOut(); ui.ready(); S.beep = 0; S.gun = DUR.go + (FAST ? 0 : Math.random() * 0.6); ui.u('各就位'); sfx.play('ready'); enter('ready'); }
-function gun() { ui.u('開始！', 'yel'); const o = ui.sec; ui.sec = null; ui.play({ mod: S.mod, wins: S.wins, of: S.queue.length, first: S.game.hud() }); ui.root.append(o); setTimeout(() => o.remove(), 650); sfx.play('gun'); sfx.music('play', 0.24); show.stage?.flash(0.35); show.stage?.dir.shake(0.5); for (const p of S.roster) p.link?.send({ t: 'fx', k: 'go', text: '開始！' }); S.beep = -1; enter('play'); }
+function gun() { ui.u('開始！', 'yel'); const o = ui.sec; ui.sec = null; ui.play({ mod: S.mod, wins: S.wins, of: S.queue.length, first: S.game.hud() }); ui.root.append(o); setTimeout(() => o.remove(), 650); sfx.play('gun'); sfx.music(S.mod.song || 'play', S.mod.song ? 0.3 : 0.24); /* 項目可以用 song: '歌名' 指定自己的音樂（跟拍的項目用） */ show.stage?.flash(0.35); show.stage?.dir.shake(0.5); for (const p of S.roster) p.link?.send({ t: 'fx', k: 'go', text: '開始！' }); S.beep = -1; enter('play'); }
 function stop() { S.end = S.hist.length; S.byRule = S.game.over; if (!S.mod.late) judge(); sfx.play('whistle'); sfx.music(null); ui.say(S.byRule ? '比賽結束' : '時間到'); for (const p of S.roster) p.link?.send({ t: 'fx', k: 'go', text: '停！' }); enter('outro'); }
 function judge() {
   const sc = S.game.score(), [a, b] = sc.team, win = Math.abs(a - b) <= (sc.eps ?? 1e-9) ? -1 : a > b ? 0 : 1; if (win >= 0) S.wins[win]++; let mvp = null, best = 0; if (sc.stat) for (const p of S.roster) { const v = (sc.stat.get(p) || 0) * (win < 0 || p.team === win ? 1.0001 : 1); if (v > best) { best = v; mvp = p; } }
@@ -136,7 +136,7 @@ function step(dt) {
   if (S.busy) return; const ph = S.phase;
   if (ph === 'intro') { const H = S.roster.filter(p => !p.bot && p.on), all = H.length > 0 && H.every(p => p.tried); if (all && !S.ok) S.ok = S.t; if (S.t > DUR.max || (!H.length && S.t > DUR.min) || (all && S.t > DUR.min && S.t > S.ok + 0.9)) ready(); }
   else if (ph === 'ready') { if (S.beep === 0 && S.t > DUR.set) { S.beep = 1; ui.u('預備～'); sfx.play('ready'); } if (S.t > S.gun) gun(); }
-  else if (ph === 'play') { for (const p of S.roster) if (p.bot) S.game.bot(p, dt); S.game.update(dt); if (!FAST) snap(); const left = S.secs - S.t, k = Math.ceil(left); if (k <= 5 && k > 0 && k !== S.beep) { S.beep = k; sfx.play('tick'); } sfx.tempo(left < 10 ? 1.16 : 1); if (S.game.over || left <= 0) stop(); }
+  else if (ph === 'play') { for (const p of S.roster) if (p.bot) S.game.bot(p, dt); S.game.update(dt); if (!FAST) snap(); const left = S.secs - S.t, k = Math.ceil(left); if (k <= 5 && k > 0 && k !== S.beep) { S.beep = k; sfx.play('tick'); } if (!S.mod.song) sfx.tempo(left < 10 ? 1.16 : 1); /* 自己帶音樂的項目（跟拍用）不加速 */ if (S.game.over || left <= 0) stop(); }
   else if (ph === 'outro') { if (S.byRule || S.mod.late) S.game.update(dt); if (!FAST && S.t < 0.9) snap(); if (S.t > DUR.outro) { if (S.byRule && !FAST && S.mod.replay !== false && S.hist.length > 80) { ui.replay(); show.stage?.flash(0.6); sfx.play('soft'); enter('replay'); } else result(); } }
   else if (ph === 'replay') { if (S.t > 3.7) result(); } else if (ph === 'result' && S.t > DUR.result) next();
   else if (ph === 'menu' && S.demo) { const q = S.demo; for (const p of q.env.ps) q.game.bot(p, dt); q.game.update(dt); q.t += dt; if (q.game.over || q.t > Math.min(q.mod.secs, 26)) { demo(); show.stage?.flash(0.5); } }
@@ -154,7 +154,7 @@ const STEP = 1 / 60; let acc = 0;
 function tick() { S.clock += STEP; S.t += STEP; step(STEP); show.skip = true; render(STEP); show.skip = false; } // 測試用：只走一格邏輯，不畫
 function run(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.clock += STEP; S.t += STEP; step(STEP); if (i % 2 === 0 || i === n - 1) { show.skip = i < n - 1; render(STEP * 2); } } show.skip = false; }
 function frame(now) { // 邏輯固定每秒 60 格；畫面掉格（最慢到每秒 1 格）時比賽時間照樣走，不會變慢動作
-  requestAnimationFrame(frame); const el = Math.min(1, Math.max(0, now - (S.last || now)) / 1000); S.last = now; acc += el; for (let n = 0; acc >= STEP && n < 64; n++, acc -= STEP) { S.clock += STEP; if (!S.busy) S.t += STEP; step(STEP); } if (acc > STEP) acc = 0; render(Math.min(el, 0.1)); if (!S.busy && el < 0.4 && S.phase !== 'load') show.stage?.meter(el * 1000);
+  requestAnimationFrame(frame); const el = Math.min(1, Math.max(0, now - (S.last || now)) / 1000); S.last = now; acc += el; for (let n = 0; acc >= STEP && n < 64; n++, acc -= STEP) { S.clock += STEP; if (!S.busy) S.t += STEP; step(STEP); } if (acc > STEP) acc = 0; if (S.phase === 'play' && S.mod?.song) sfx.sync(S.t); /* 跟拍的項目：音樂跟著比賽時間走（一格畫面對一次，不是每一格邏輯） */ render(Math.min(el, 0.1)); if (!S.busy && el < 0.4 && S.phase !== 'load') show.stage?.meter(el * 1000);
 }
 
 // ───────── 啟動與操作 ─────────

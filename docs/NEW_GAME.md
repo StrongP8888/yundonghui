@@ -65,7 +65,7 @@ export default {
 - 回饋：
   - `env.fx(p, 'good'|'bad'|'go', '兩三個字')` 那支手機閃一下並震動。
   - `env.pop(p, '完美', ''|'good'|'bad'|'big')` 大螢幕上那個人頭頂跳出判定字。一拍一次以內，不要洗版。
-  - `env.sfx(名字)` 音效：drum、kill、gun、whistle、thud、pop、soft、boost、tick、beep、ready、red、good、bad、win、flip、crack（打到球）、whoosh（揮空）、splash（水）、ding（加分）、jump、skid（甩尾）、bump（碰撞）、rev（引擎）、lap、fall、throw、catch、item、horn、boing、clap，以及 moo（牛）、buzzer（時間到的蜂鳴器）、swish（空心入網）、bell（鐘）、splat（砸在臉上）、crash（車撞車）、spray（噴漆），以及 pico（玩具槌子「嗶啾」）、clang（敲在頭盔、臉盆上「鏘」）、taiko（大太鼓「咚」）、clack（拍子木「喀」）、pyu（煙火升空「咻——」）、hanabi（煙火炸開）、rip（紙破掉）、chime（風鈴）。
+  - `env.sfx(名字)` 音效：drum、kill、gun、whistle、thud、pop、soft、boost、tick、beep、ready、red、good、bad、win、flip、crack（打到球）、whoosh（揮空）、splash（水）、ding（加分）、jump、skid（甩尾）、bump（碰撞）、rev（引擎）、lap、fall、throw、catch、item、horn、boing、clap，以及 moo（牛）、buzzer（時間到的蜂鳴器）、swish（空心入網）、bell（鐘）、splat（砸在臉上）、crash（車撞車）、spray（噴漆），以及 pico（玩具槌子「嗶啾」）、clang（敲在頭盔、臉盆上「鏘」）、taiko（大太鼓「咚」）、clack（拍子木「喀」）、pyu（煙火升空「咻——」）、hanabi（煙火炸開）、rip（紙破掉）、chime（風鈴）。；歐洲場加的：kick（踢球）、cowbell（牛鈴）、baa（羊）、bark（狗）、oink（豬）、fanfare（號角）、ting（劍尖相碰）、laser（雷射槍）、crumble（石牆垮掉）、twang（竿子、投石機彈出去）、drumroll（小鼓滾奏 0.9 秒）、accord（手風琴和弦）、snow（雪）、cheer（一大群人「喔～」）
   - `env.say('老師說，搖一搖')` 大螢幕念出來（瀏覽器沒有中文語音就不出聲，所以畫面上一定要有同樣的字）。
   - `env.music(true)` 音樂停、`env.music(false)` 接著放、`env.music('dip')` 頓一下騙人。
   - `env.note(p, '名字')` 累計次數，頒獎用（配合上面的 `awards`）。
@@ -169,6 +169,10 @@ python3 tools/sheet.py 合成.jpg 2 900 你的id8-try.jpg 你的id8-p0.jpg 你�
 | `face.js` | 搖桿＋一顆鍵（`btn: ['貼', '']`） | 回合制、每回合分「看→蓋住→動手→揭曉」；分數跟隊上幾個人無關（每回合固定滿分）；地上的大圖用 canvas 貼圖；判定字畫在場上的東西旁邊 |
 | `goldfish.js` | 搖桿＋兩鍵（`even`） | 搖桿推多少走多快（類比），太快會把目標嚇跑；耐久度用完要回基地（貪心就全沒了）；大隊的分數照人數打折 |
 | `hanabi.js` | 手指拉（`even`、`late`） | 全部東西在同一個直立的平面，手指往哪拉就往哪飛；瞄準圈畫在哪就炸在哪；拉著不放太久會出事；自己把操場藏起來換一個場景（`end()` 要放回去） |
+
+### 跟著音樂的節拍（`song`）
+
+項目最上面加 `song: 'disco'`，比賽時就不放預設的康康舞，改放這首歌（`core/sfx.js` 的 `SONG`），而且**音樂會跟著比賽時間走**（掉格也會自己對回來），最後十秒也不加速。`disco` 是每分鐘 120 拍：**第 k 拍（從 0 算）在比賽開始後 `0.12 + 0.5 × k` 秒**，四拍一小節，十六小節（32 秒）一輪，第二輪整首升一個全音。規則裡用 `st.t` 算現在第幾拍就好，不用（也不能）去讀音樂的時間。要加別的歌，照 `disco` 的格式加在 `SONG` 裡：`bpm`、`chords`（一小節一個和弦，只有 C、G、F、Am、Dm、Em）、`mel`（`音名:幾個八分音符`）、`drum: 'disco'`、`lift`（第二輪起升幾個半音）。
 
 ### 真人的操作一定要自己走一遍
 
