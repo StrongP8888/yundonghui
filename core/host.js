@@ -9,7 +9,7 @@ import { Sfx } from './sfx.js';
 import { defaultLook, LOOKS } from './actor.js';
 import * as U from './util.js';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 const MAXP = 16, HIST = 100, FAST = hasq('fast'), MAN = hasq('manual'); // 測試用。fast：縮短開場、倒數、結果；manual：時鐘停住，由 __ydh.run(秒) 推進
 const DUR = FAST ? { min: 0.5, max: 1.2, set: 0.25, go: 0.6, outro: 0.4, result: 1.2, final: 9e9 } : { min: 5.2, max: 16, set: 1.15, go: 2.3, outro: 1.7, result: 10, final: 9e9 };
 const BOTS = ['電腦甲', '電腦乙', '電腦丙', '電腦丁', '電腦戊', '電腦己', '電腦庚', '電腦辛'], $ = s => document.querySelector(s);
@@ -48,6 +48,7 @@ function onMsg(p, m) {
     if (m.k === 'tap') { if (p === cap()) capAct(String(m.b)); return; }
     if (m.k === 'a' || m.k === 'b') { const d = m.d ? 1 : 0, bit = m.k === 'a' ? 1 : 2; p.an.b = d ? p.an.b | bit : p.an.b & ~bit; if (!here || !STICK()) return; if (S.phase === 'play') S.game.input(p, { k: m.k, d }); else if (S.phase === 'intro' && d) { hop(p); tried(p, 0.5); } return; } // 搖桿模式的兩顆鍵：按下 d=1、放開 d=0
     if (m.k === 'pull') { const ev = { k: 'pull', x: U.clamp(+m.x || 0, -1, 1), y: U.clamp(+m.y || 0, -1, 1), p: U.clamp(+m.p || 0, 0, 1) }; if (!here) return; if (S.phase === 'play') S.game.input(p, ev); else if (S.phase === 'intro' && S.mod.mode === 'pull') { hop(p); tried(p, 1); } return; } /* 拉模式放開的那一下：x、y 是方向（右正、上正），p 是力道 */
+    if (m.k === 'key') { if (!here) return; if (S.phase === 'play') S.game.input(p, { k: 'key' }); else if (S.phase === 'intro' && S.mod.key) { hop(p); tried(p, 0.5); } return; } /* 體感項目另外要的那顆螢幕鍵（pad 有 key: '字' 才會出現） */
     if (m.k !== 'shake' && m.k !== 'swing') return; const ev = { k: m.k, p: U.clamp(+m.p || 0, 0, 1) };
     if (S.phase === 'play') { if (here) S.game.input(p, ev); } else if (S.phase === 'intro' && here) { hop(p); if (S.mod.mode !== 'tilt' && S.mod.mode !== 'pull' && !STICK()) tried(p, S.mod.mode === 'swing' ? 1 : 0.34); } else if (S.phase === 'lobby') { if (hop(p)) sfx.play('pop'); }
   } else if (m.t === 'an') {
@@ -72,7 +73,7 @@ function padFor(p) {
   const c = p === cap(), ph = S.phase, B = (id, label) => ({ id, label }), wait = c ? null : cap()?.name || '', K = STICK() ? { land: true, a: S.mod.btn?.[0], b: S.mod.btn?.[1] } : null; // 搖桿項目：整段都橫拿，兩顆鍵的字由項目決定
   if (ph === 'menu') return c ? { mode: 'menu', items: MENU.map(e => (e.mod ? [e.mod.at, e.mod.name, e.mod.tag, e.head] : ['', e.name, e.tag, ''])), sel: S.sel, btns: [B('ok', MENU[S.sel].mod ? '就比這個' : '開始比賽')] } : { mode: 'idle', big: '等', hint: `隊長 ${wait} 正在選項目` };
   if (['intro', 'ready', 'play', 'outro', 'replay'].includes(ph) && !S.roster.includes(p)) return { mode: 'idle', big: '等', hint: '這一項已經開始，下一項換你上場' };
-  if (ph === 'intro') return { mode: S.mod.mode, tap: S.mod.tap, title: S.mod.name, hint: S.mod.how, trial: p.tried ? 2 : 1, ...K, btns: c ? [B('ok', '不試了，直接開始')] : null };
+  if (ph === 'intro') return { mode: S.mod.mode, tap: S.mod.tap, key: S.mod.key, title: S.mod.name, hint: S.mod.how, trial: p.tried ? 2 : 1, ...K, btns: c ? [B('ok', '不試了，直接開始')] : null };
   if (ph === 'ready') return { mode: K ? 'stick' : 'idle', title: S.mod.name, big: '備', tone: 'next', hint: K ? '預備，槍響就衝' : '預備，聽到槍聲再動', ...K }; // 搖桿項目預備時搖桿留著：先推好，槍響那一格就會動
   if (ph === 'play') return { title: S.mod.name, mode: S.mod.mode, hint: S.mod.how, ...K, ...(S.game.pad?.(p) || {}) };
   if (ph === 'outro' || ph === 'replay') return { mode: 'idle', title: S.mod.name, big: '停', hint: '看大螢幕', land: !!K };

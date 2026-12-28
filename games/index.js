@@ -1,5 +1,5 @@
 // 節目單。一場（上午場、下午場…）最多放 7 項，順序就是當天的賽程；大螢幕的節目單一場一頁。
-// extra: true 的是加映場，不算進「全天比一輪」：競技場（手機橫拿當搖桿）、趣味場（手機直拿，揮或用手指拉）、美式場（美國人從小玩到大的題材，操作不限）。
+// extra: true 的是加映場，不算進「全天比一輪」：競技場（手機橫拿當搖桿）、趣味場（手機直拿，揮或用手指拉）、美式場（美國人從小玩到大的題材，操作不限）、日式場（日本的祭典、運動會、過年和派對遊戲，操作不限）。
 // 加新項目：在 games/ 放一個檔，這裡加一行 import、放進某一場的陣列，再跑一次 python3 tools/fonts.py 補字。做法看 docs/NEW_GAME.md
 import tug from './tug.js';
 import toss from './toss.js';
@@ -29,6 +29,7 @@ import paint from './paint.js';
 import hoops from './hoops.js';
 import rodeo from './rodeo.js';
 import duel from './duel.js';
+import stick from './_stick.js'; // 日式場還沒有遊戲之前，先放範本佔位
 
 export const SESSIONS = [
   { name: '上午場', games: [tug, simon, toss, stilts, roll, catch_] },
@@ -36,5 +37,6 @@ export const SESSIONS = [
   { name: '競技場', extra: true, mode: 'stick', note: '這一場手機橫著拿。左手搖桿，右手兩顆鍵', games: [kart, dodge, gauntlet, soccer, cavalry] },
   { name: '趣味場', extra: true, mode: 'pull', note: '這一場手機直著拿。有的用揮的，有的用手指拉', games: [bowling, roach, golf, curling] },
   { name: '美式場', extra: true, note: '美國姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [football, trucks, paint, hoops, rodeo, duel] },
+  { name: '日式場', extra: true, note: '日本姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [stick] },
 ];
 export const GAMES = SESSIONS.flatMap(s => s.games);

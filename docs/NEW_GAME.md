@@ -61,10 +61,11 @@ export default {
 - `pad(p)` 決定手機畫面：`{ mode, big: 一個字, tone: ''|'go'|'stop'|'next'|'win', hint }`。狀態變了就呼叫 `env.pads()`。
   - `mode`：shake、swing、tilt、still（不准動）、idle（看就好）、**any**（搖、揮、傾斜全部都收，老師說用的）。
   - `tap: '揮！'`：swing 模式的觸控替代按鈕改成「點一下就出手」（預設是按住蓄力、放開出手，那是給丟沙包用的）。比時機、對節拍的項目都要加。項目最上面（`id`、`mode` 那一行）也要寫同一個 `tap`，練習畫面才會是同一顆鍵（`games/duel.js`、`games/homerun.js`）。
+  - `key: '頭盔'`：體感項目（搖、揮、傾斜）另外要的**一顆螢幕鍵**。有體感的手機，大字下面會多一顆深藍色的大按鍵；沒有體感的手機，它排在觸控鍵的右邊。按下去是 `input(p, { k: 'key' })`（沒有力道、沒有放開）。用在「兩種動作要分得很清楚」的遊戲：揮手機是一種、按螢幕是另一種，不會互相誤判。項目最上面也寫同一個 `key`，練習畫面才有這顆鍵。
 - 回饋：
   - `env.fx(p, 'good'|'bad'|'go', '兩三個字')` 那支手機閃一下並震動。
   - `env.pop(p, '完美', ''|'good'|'bad'|'big')` 大螢幕上那個人頭頂跳出判定字。一拍一次以內，不要洗版。
-  - `env.sfx(名字)` 音效：drum、kill、gun、whistle、thud、pop、soft、boost、tick、beep、ready、red、good、bad、win、flip、crack（打到球）、whoosh（揮空）、splash（水）、ding（加分）、jump、skid（甩尾）、bump（碰撞）、rev（引擎）、lap、fall、throw、catch、item、horn、boing、clap，以及 moo（牛）、buzzer（時間到的蜂鳴器）、swish（空心入網）、bell（鐘）、splat（砸在臉上）、crash（車撞車）、spray（噴漆）。
+  - `env.sfx(名字)` 音效：drum、kill、gun、whistle、thud、pop、soft、boost、tick、beep、ready、red、good、bad、win、flip、crack（打到球）、whoosh（揮空）、splash（水）、ding（加分）、jump、skid（甩尾）、bump（碰撞）、rev（引擎）、lap、fall、throw、catch、item、horn、boing、clap，以及 moo（牛）、buzzer（時間到的蜂鳴器）、swish（空心入網）、bell（鐘）、splat（砸在臉上）、crash（車撞車）、spray（噴漆），以及 pico（玩具槌子「嗶啾」）、clang（敲在頭盔、臉盆上「鏘」）、taiko（大太鼓「咚」）、clack（拍子木「喀」）、pyu（煙火升空「咻——」）、hanabi（煙火炸開）、rip（紙破掉）、chime（風鈴）。
   - `env.say('老師說，搖一搖')` 大螢幕念出來（瀏覽器沒有中文語音就不出聲，所以畫面上一定要有同樣的字）。
   - `env.music(true)` 音樂停、`env.music(false)` 接著放、`env.music('dip')` 頓一下騙人。
   - `env.note(p, '名字')` 累計次數，頒獎用（配合上面的 `awards`）。
@@ -153,6 +154,26 @@ python3 tools/sheet.py 合成.jpg 2 900 你的id8-try.jpg 你的id8-p0.jpg 你�
 | `duel.js` | 揮（`tap: '丟！'`、`even`） | 比反應：扣掉每支手機的延遲、太快算偷跑、假動作騙人；回合制，七回合比完就結束 |
 
 體感項目要「左右傾斜＋揮」兩個一起用（`games/bowling.js`、`games/roach.js`）：項目的 `mode` 寫 `'swing'`，比賽中 `pad(p)` 回 `{ mode: 'any', lr: '丟！', … }`。`lr` 是給沒有體感的手機用的：觸控鍵會變成「左／丟！／右」三顆。剛揮完那零點一秒手機的角度很亂，不要拿來用（保齡球出手後 0.12 秒不讀傾斜）。
+
+### 日式場
+
+第六頁「日式場」放日本人從小玩到大的東西：夏日祭典（撈金魚、煙火）、運動會（借物賽跑）、海邊（打西瓜）、過年（福笑い）、派對遊戲（叩いてかぶってジャンケンポン）。`at` 排在 19:10 之後，`time` 用 `'golden'`（夕陽）或 `'dusk'`（天黑、燈籠亮）。場景可以放簡單的日文招牌（「金魚すくい」「氷」「祭」「ゴール」），canvas 字型用 `900 120px "YDH"`（這套字有假名）；**招牌上的字要以字串的形式寫在你的檔案裡**，`tools/fonts.py` 才會把那些字收進字型。手機和介面上的字照舊用繁體中文。不要用任何真實的品牌、角色、動漫人物（祭典面具用傳統的狐狸、阿多福、火男，不要畫卡通角色）。
+
+### 真人的操作一定要自己走一遍
+
+電腦選手不經過真人的輸入路徑：手指的方向怎麼轉成場上的方向、要搖幾下才算、按鍵有沒有接上、手機上的提示對不對，`tests/logic.mjs` 和 `tools/dist.mjs` 都測不到。上一批就有兩款是整合時才發現的（三分球站兩邊的人直直往後拉會投歪；牛仔競技搖兩下就過關）。規則寫完之後用 `tools/hand.mjs` 開一支模擬手機，真的操作一遍：
+
+```bash
+flock /tmp/ydh-render.lock env NODE_PATH=$(npm root -g) PORT=8203 GAME=hoops DO='await pull(0, 66); await run(1.6); log(await st("[st.sc[me], st.md[me]]")); log(await pad())' node tools/ui.mjs tools/hand.mjs
+```
+
+`DO` 裡可以用 `run`、`until`、`st`、`stick`、`pull`、`drag`、`tap`、`hold`、`key`、`swing`、`shake`、`tilt`、`pad`、`text`、`shot`、`pshot`，說明在 `tools/hand.mjs` 最上面。至少確認：每一種輸入主機都收得到、方向對（往右推角色往畫面右邊、往後拉東西往前飛）、手機上的大字和提示在每個狀態都說得通、沒有體感的手機（預設就是）也玩得下去。
+
+幾個一定要記得的差別：
+- **搖幾下才算**：有體感的手機一來一回算兩下，一秒可以送七八下；觸控鍵一秒只點得到四五下；電腦選手是你自己排的。三種門檻分開訂（看 `games/rodeo.js` 的 `NEED`、`NEEDH`、`NEEDK`）。
+- **方向**：真人的方向是照「畫面」還是照「角色面對的方向」，要想清楚（`games/curling.js` 的 `fwd()`、`games/hoops.js` 的 `aim()`）。
+- **提示文字**：沒有體感的手機是用按的，提示不要寫「搖」「歪」（`p.touch` 是 true 的時候換一句）。
+- **畫面有多重**：`flock /tmp/ydh-render.lock env NODE_PATH=$(npm root -g) PORT=8203 IDS=你的id N=16 node tools/ui.mjs tools/weight.mjs`，16 人時一格盡量不要畫超過 450 次。
 
 ### 分數和人數
 

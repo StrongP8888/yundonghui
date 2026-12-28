@@ -56,6 +56,14 @@ export class Sfx {
       case 'splat': Z(0.16, { f: 700, to: 240, q: 0.7, v: 0.7 }); T(210, 0.12, { type: 'sine', to: 90, v: 0.4 }); Z(0.1, { f: 2600, q: 1, v: 0.16, at: 0.03 }); break;
       case 'crash': Z(0.28, { f: 1900, to: 500, q: 0.6, v: 0.6 }); T(95, 0.3, { type: 'sine', to: 45, v: 0.6 }); Z(0.12, { f: 4200, q: 2.5, v: 0.2, at: 0.05 }); break;
       case 'spray': Z(0.3, { f: 4800, to: 3400, q: 0.8, v: 0.18, a: 0.04 }); break;
+      case 'pico': T(1250, 0.07, { type: 'square', to: 2300, v: 0.2, lp: 5200, a: 0.004 }); T(2100, 0.11, { type: 'sine', to: 980, v: 0.3, at: 0.055 }); Z(0.03, { f: 3400, q: 2, v: 0.12 }); break; /* 玩具槌子「嗶啾」 */
+      case 'clang': for (const [f, v] of [[790, 0.32], [1187, 0.2], [1846, 0.15], [2731, 0.09], [3640, 0.05]]) T(f, 0.55, { type: 'sine', v }); Z(0.025, { f: 3000, q: 1.5, v: 0.34 }); break; /* 敲在頭盔、臉盆上「鏘」 */
+      case 'taiko': T(128, 0.42, { type: 'sine', to: 58, v: 0.9, a: 0.004 }); T(250, 0.09, { type: 'triangle', to: 120, v: 0.3 }); Z(0.07, { f: 420, q: 0.8, v: 0.4 }); break; /* 大太鼓「咚」 */
+      case 'clack': Z(0.045, { f: 2500, q: 1.4, v: 1.0, a: 0.002 }); T(1680, 0.08, { type: 'triangle', v: 0.55, a: 0.002 }); T(840, 0.07, { type: 'sine', v: 0.4, a: 0.002 }); break; /* 拍子木、鼓邊「喀」 */
+      case 'pyu': T(620, 0.85, { type: 'sine', to: 2500, v: 0.11, a: 0.06, sus: 0.9 }); Z(0.85, { f: 2600, to: 5200, q: 2.2, v: 0.05, a: 0.05 }); break; /* 煙火升空「咻——」 */
+      case 'hanabi': T(86, 0.55, { type: 'sine', to: 38, v: 0.75, a: 0.004 }); Z(0.5, { f: 950, to: 210, q: 0.5, v: 0.5 }); for (let i = 0; i < 16; i++) Z(0.028, { f: 2800 + Math.random() * 3600, q: 2.4, v: 0.09 + Math.random() * 0.07, at: 0.14 + Math.random() * 0.75 }); break; /* 煙火炸開「碰」再劈哩啪啦 */
+      case 'rip': for (let i = 0; i < 7; i++) Z(0.034, { f: 2100 + i * 330, q: 1.6, v: 0.3, at: i * 0.024 }); Z(0.2, { f: 3000, to: 1300, q: 0.7, v: 0.2, a: 0.004 }); break; /* 紙破掉「嘶啦」 */
+      case 'chime': T(2093, 1.3, { type: 'sine', v: 0.13, a: 0.003 }); T(2794, 1.0, { type: 'sine', v: 0.07, at: 0.02, a: 0.003 }); T(3520, 0.7, { type: 'sine', v: 0.04, at: 0.05, a: 0.003 }); break; /* 風鈴「叮鈴」 */
       case 'clap': for (let i = 0; i < 26; i++) Z(0.03, { f: 1400 + Math.random() * 1600, q: 1.2, v: 0.1 + Math.random() * 0.06, at: Math.random() * 1.5 }); break;
     }
   }
