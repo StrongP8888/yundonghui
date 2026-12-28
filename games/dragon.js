@@ -2,7 +2,7 @@
 // 街機邏輯：節奏對拍、連續完美有加成（每個人自己的連段，全隊平均）、落後的船順風追得上、最後衝刺鼓聲加快。
 const LEN = 40, GAIN = 0.94, SEAT = 0.82, HEAD = 1.75;
 export default {
-  id: 'dragon', name: '旱地龍舟', tag: '跟著鼓聲一起划', mode: 'swing', secs: 48, time: 'golden', at: '16:20', place: { x: 0, z: 1, ry: 0 }, replay: false,
+  id: 'dragon', name: '旱地龍舟', tag: '跟著鼓聲一起划', mode: 'swing', tap: '划！', secs: 48, time: 'golden', at: '16:20', place: { x: 0, z: 1, ry: 0 }, replay: false,
   how: '聽鼓聲，一拍揮一下手機。全隊划得越齊，船越快',
   awards: [['神槳手獎', 'onbeat', 22, n => `龍舟踩準 ${n} 拍`], ['各划各的獎', 'offbeat', 9, n => `龍舟划錯拍 ${n} 次`]],
 

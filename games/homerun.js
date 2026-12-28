@@ -2,7 +2,7 @@
 // 街機邏輯：只有「揮」一個動作、看準時機、判定分級（全壘打／安打／擦棒／揮空）、球速會變、最後一球加倍讓落後的隊能翻盤。
 const PITCH = [['直球', 0.92], ['慢速球', 1.3], ['快速球', 0.64]], NP = 10, ZM = -12, TXT = ['', '揮空', '擦棒', '安打', '全壘打', '沒揮']; // 球種：名字、球飛多久（秒）
 export default {
-  id: 'homerun', name: '全壘打', tag: '看準再揮', mode: 'swing', secs: 54, time: 'afternoon', at: '13:40', place: { x: -8, z: 0, ry: -Math.PI / 2 }, replay: false,
+  id: 'homerun', name: '全壘打', tag: '看準再揮', mode: 'swing', tap: '揮！', secs: 54, time: 'afternoon', at: '13:40', place: { x: -8, z: 0, ry: -Math.PI / 2 }, replay: false,
   how: '黃圈縮到本壘的瞬間揮手機。越準打得越遠',
   awards: [['全壘打王', 'hr', 3, n => `轟出 ${n} 支全壘打`], ['電風扇獎', 'whiff', 4, n => `揮棒落空 ${n} 次`]],
 

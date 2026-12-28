@@ -72,7 +72,7 @@ function padFor(p) {
   const c = p === cap(), ph = S.phase, B = (id, label) => ({ id, label }), wait = c ? null : cap()?.name || '', K = STICK() ? { land: true, a: S.mod.btn?.[0], b: S.mod.btn?.[1] } : null; // 搖桿項目：整段都橫拿，兩顆鍵的字由項目決定
   if (ph === 'menu') return c ? { mode: 'menu', items: MENU.map(e => (e.mod ? [e.mod.at, e.mod.name, e.mod.tag, e.head] : ['', e.name, e.tag, ''])), sel: S.sel, btns: [B('ok', MENU[S.sel].mod ? '就比這個' : '開始比賽')] } : { mode: 'idle', big: '等', hint: `隊長 ${wait} 正在選項目` };
   if (['intro', 'ready', 'play', 'outro', 'replay'].includes(ph) && !S.roster.includes(p)) return { mode: 'idle', big: '等', hint: '這一項已經開始，下一項換你上場' };
-  if (ph === 'intro') return { mode: S.mod.mode, title: S.mod.name, hint: S.mod.how, trial: p.tried ? 2 : 1, ...K, btns: c ? [B('ok', '不試了，直接開始')] : null };
+  if (ph === 'intro') return { mode: S.mod.mode, tap: S.mod.tap, title: S.mod.name, hint: S.mod.how, trial: p.tried ? 2 : 1, ...K, btns: c ? [B('ok', '不試了，直接開始')] : null };
   if (ph === 'ready') return { mode: K ? 'stick' : 'idle', title: S.mod.name, big: '備', tone: 'next', hint: K ? '預備，槍響就衝' : '預備，聽到槍聲再動', ...K }; // 搖桿項目預備時搖桿留著：先推好，槍響那一格就會動
   if (ph === 'play') return { title: S.mod.name, mode: S.mod.mode, hint: S.mod.how, ...K, ...(S.game.pad?.(p) || {}) };
   if (ph === 'outro' || ph === 'replay') return { mode: 'idle', title: S.mod.name, big: '停', hint: '看大螢幕', land: !!K };

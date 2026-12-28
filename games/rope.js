@@ -1,6 +1,6 @@
 // 大跳繩：兩隊各跳各的繩。繩子甩到腳邊的那一刻，全隊每個人都要在空中才算一下。有人絆到就停一下重來，繩子會越甩越快。
 export default {
-  id: 'rope', name: '大跳繩', tag: '抓節奏一起跳', mode: 'swing', secs: 42, time: 'late', at: '15:40', place: { x: 3, z: 0, ry: Math.PI }, lift: -0.22,
+  id: 'rope', name: '大跳繩', tag: '抓節奏一起跳', mode: 'swing', tap: '跳！', secs: 42, time: 'late', at: '15:40', place: { x: 3, z: 0, ry: Math.PI }, lift: -0.22,
   how: '繩子到腳邊時，手機往上甩。一個人絆到就重來',
   make(env) {
     const { K, ps, team, rng } = env, AIR = 0.44, here = p => p.bot || p.on !== false, st = { t: 0, ph: [0.42, 0.42], cnt: [0, 0], combo: [0, 0], best: [0, 0], pause: [0, 0], air: ps.map(() => 0), fail: ps.map(() => 0), hop: [9, 9] }, ok = ps.map(() => 0), bt = ps.map(() => ({ j: false, aim: 0.2 }));
