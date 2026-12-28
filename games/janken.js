@@ -1,7 +1,7 @@
 // 猜拳敲頭：日本人從小玩到大的「叩いてかぶってジャンケンポン」。兩兩對坐，剪刀、石頭、布！猜贏的搶槌子敲對方的頭，猜輸的搶頭盔戴上；做反了算輸。
 // 街機邏輯：只有兩個動作（揮＝敲、按鍵＝戴頭盔）、比反應也比腦袋清不清楚、平手不能動、喊拳會故意停頓騙人偷跑、每回合換對手、最後兩回合兩分、頭上的包一直腫到結果畫面。
 // 公平：反應時間扣掉每支手機自己的延遲，而且第一個動作進來之後多等 0.15 秒才判，網路慢的人來得及到。人數不同時（只有測試會遇到）多出來的人跟達摩不倒翁猜，分數照人數比例放大。
-const R = 9, ACT = 1.5, GRACE = 0.15, HUMAN = 0.12, TOL = 0.03, IMP = 0.22, GIFTT = 0.9, SHOW = 1.75, DARUMA = 0.55; // 回合數、出拳後幾秒內有效、第一個動作之後等多久才判、比這更快就是用猜的、戴頭盔的寬容、槌子多久敲到頭、對手偷跑時最晚幾秒給分、看結果多久、達摩的反應
+const R = 9, ACT = 1.5, GRACE = 0.18, HUMAN = 0.12, TOL = 0.03, IMP = 0.22, GIFTT = 0.9, SHOW = 1.75, DARUMA = 0.55; // 回合數、出拳後幾秒內有效、第一個動作之後等多久才判、比這更快就是用猜的、戴頭盔的寬容、槌子多久敲到頭、對手偷跑時最晚幾秒給分、看結果多久、達摩的反應
 const BEAT = [0.6, 0.5, 0.5, 0.36, 0.5, 0.5, 0.36, 0.5, 0.5], HOLD = [0, 0, 0, 0, 1, 0, 1, 0, 1], EVEN = [0, 0.22, 0.22, 0.22, 0.22, 0.35, 0.22, 0.22, 0.22], HELM = [0, 0, 0, 1, 1, 2, 2, 3, 3]; // 每回合：一拍幾秒、「布」之前會不會故意停頓、平手機率、頭盔造型（安全帽、臉盆、鍋子、西瓜皮）
 const HIT = 1, LUMP = 2, BLOCK = 3, CLANG = 4, WRONG = 5, FALSE = 6, DRAW = 7, NAP = 8, GIFT = 9, SAFE = 10, MISS = 11, FIDGET = 12; // 一回合的結果：敲中、被敲、擋住、被擋、做錯、偷跑、平手沒事、都沒動、對手做錯白賺、戴好了沒人敲、贏了沒敲、平手亂動
 const HAND = ['石', '剪', '布'], HANDS = ['石頭', '剪刀', '布'];
@@ -79,7 +79,7 @@ export default {
       },
       input(p, ev) {
         const k = ev.k === 'swing' ? 1 : ev.k === 'key' ? 2 : 0, i = p.i; if (!k || st.end || st.kind[i] || st.foul[i] >= 0) return; if (st.ph === 1) return jump(p, k); if (st.ph !== 2 || st.dn[st.lane[i]] >= 0) return; // 一回合只算第一個動作
-        const rt = (ev.at ?? st.t - (k === 1 && !p.touch ? 0.04 : 0) - Math.min(0.2, (p.rtt || 0) / 2000)) - st.T0; if (rt < HUMAN) return jump(p, k); if (rt > ACT) return; // 扣掉網路延遲；用揮的再扣手機判斷「揮了」的 0.04 秒（用點的沒有這一段）。電腦選手直接給精確時間
+        const rt = (ev.at ?? st.t - (k === 1 && !p.touch ? 0.04 : 0) - (k === 2 ? ev.late || 0 : 0) - Math.min(0.2, (p.rtt || 0) / 2000)) - st.T0; /* 頭盔鍵在有體感的手機上會晚 0.07 秒才送（ev.late），一樣扣回來 */ if (rt < HUMAN) return jump(p, k); if (rt > ACT) return; // 扣掉網路延遲；用揮的再扣手機判斷「揮了」的 0.04 秒（用點的沒有這一段）。電腦選手直接給精確時間
         st.rt[i] = rt; move(i, k); env.sfx(k === 1 ? 'whoosh' : 'soft'); env.fx(p, 'go', k === 1 ? '敲！' : '戴！'); settle(st.lane[i]); env.pads();
       },
       bot(p) { const i = p.i, q = bt[i]; if (st.ph === 1) { if (st.pt >= q.f && st.foul[i] < 0) this.input(p, { k: rng() < 0.75 ? 'swing' : 'key', p: 0.7 }); } else if (st.ph === 2 && q.k && !st.kind[i] && st.t >= st.T0 + q.r) this.input(p, { k: q.k === 1 ? 'swing' : 'key', p: 0.7, at: st.T0 + q.r }); },

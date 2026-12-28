@@ -84,7 +84,9 @@ function touchPad(m, tap, lr, key) { // 沒有體感（或使用者選觸控）�
   else if (m === 'tilt') { mk('左', () => { S.tx = -1; }, () => { if (S.tx < 0) S.tx = 0; }); mk('右', () => { S.tx = 1; }, () => { if (S.tx > 0) S.tx = 0; }); }
   else if (m === 'any' && lr) { mk('左', () => { S.tx = -1; }, () => { if (S.tx < 0) S.tx = 0; }); mk(lr, () => { S.tap = Date.now(); S.en = 0.8; send({ t: 'ev', k: 'swing', p: 0.7 }); buzz(12); }); mk('右', () => { S.tx = 1; }, () => { if (S.tx > 0) S.tx = 0; }); }
   else if (m === 'any') { box.classList.add('four'); const sh = () => send({ t: 'ev', k: 'shake', p: 0.55 }); mk('左', () => { S.tx = -1; }, () => { if (S.tx < 0) S.tx = 0; }); mk('搖', () => { S.tap = Date.now(); sh(); setTimeout(sh, 110); setTimeout(sh, 220); }); mk('揮', () => { S.tap = Date.now(); send({ t: 'ev', k: 'swing', p: 0.6 }); }); mk('右', () => { S.tx = 1; }, () => { if (S.tx > 0) S.tx = 0; }); }
-  if (key) { mk(key, () => { S.en = 0.8; if (S.view === 'play') send({ t: 'ev', k: 'key' }); buzz(12); }); box.lastChild.classList.add('key'); if (box.children.length === 1) box.classList.add('solo'); } return box;
+  if (key) { mk(key, () => { S.en = 0.8; buzz(12); if (S.view !== 'play') return; if (S.touch) { send({ t: 'ev', k: 'key' }); return; }
+    // 有體感的手機：用力揮的時候手會握緊，拇指常常順便碰到這顆鍵。正在揮、剛揮完的那一下不算；其他時候等 0.07 秒，這段時間裡開始揮了也不算。晚送的 0.07 秒寫在 late 裡，比時間的項目自己扣回來
+    const sw = () => (M.wState === 1 && M.wPeak > 1.25) || performance.now() / 1000 - M.wLast < 0.25; if (sw() || S.keyT) return; S.keyT = setTimeout(() => { S.keyT = 0; if (!sw() && S.view === 'play') send({ t: 'ev', k: 'key', late: 70 }); }, 70); }); box.lastChild.classList.add('key'); if (box.children.length === 1) box.classList.add('solo'); } return box;
 }
 let cmd = null, lvl = null;
 function draw() { // 依主機的指示重畫；結構沒變就只換字。搖桿模式的結構固定：換階段、換按鍵上的字都不重建，按著的拇指才不會斷

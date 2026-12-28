@@ -48,7 +48,7 @@ function onMsg(p, m) {
     if (m.k === 'tap') { if (p === cap()) capAct(String(m.b)); return; }
     if (m.k === 'a' || m.k === 'b') { const d = m.d ? 1 : 0, bit = m.k === 'a' ? 1 : 2; p.an.b = d ? p.an.b | bit : p.an.b & ~bit; if (!here || !STICK()) return; if (S.phase === 'play') S.game.input(p, { k: m.k, d }); else if (S.phase === 'intro' && d) { hop(p); tried(p, 0.5); } return; } // 搖桿模式的兩顆鍵：按下 d=1、放開 d=0
     if (m.k === 'pull') { const ev = { k: 'pull', x: U.clamp(+m.x || 0, -1, 1), y: U.clamp(+m.y || 0, -1, 1), p: U.clamp(+m.p || 0, 0, 1) }; if (!here) return; if (S.phase === 'play') S.game.input(p, ev); else if (S.phase === 'intro' && S.mod.mode === 'pull') { hop(p); tried(p, 1); } return; } /* 拉模式放開的那一下：x、y 是方向（右正、上正），p 是力道 */
-    if (m.k === 'key') { if (!here) return; if (S.phase === 'play') S.game.input(p, { k: 'key' }); else if (S.phase === 'intro' && S.mod.key) { hop(p); tried(p, 0.5); } return; } /* 體感項目另外要的那顆螢幕鍵（pad 有 key: '字' 才會出現） */
+    if (m.k === 'key') { if (!here) return; if (S.phase === 'play') S.game.input(p, { k: 'key', late: Math.min(0.2, Math.max(0, +m.late || 0) / 1000) }); /* late：有體感的手機為了分辨「揮的時候順便碰到」會晚一點才送，這裡換成秒 */ else if (S.phase === 'intro' && S.mod.key) { hop(p); tried(p, 0.5); } return; } /* 體感項目另外要的那顆螢幕鍵（pad 有 key: '字' 才會出現） */
     if (m.k !== 'shake' && m.k !== 'swing') return; const ev = { k: m.k, p: U.clamp(+m.p || 0, 0, 1) };
     if (S.phase === 'play') { if (here) S.game.input(p, ev); } else if (S.phase === 'intro' && here) { hop(p); if (S.mod.mode !== 'tilt' && S.mod.mode !== 'pull' && !STICK()) tried(p, S.mod.mode === 'swing' ? 1 : 0.34); } else if (S.phase === 'lobby') { if (hop(p)) sfx.play('pop'); }
   } else if (m.t === 'an') {
