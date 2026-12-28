@@ -10,7 +10,7 @@ const PENX = [15.2, 19.1, 23, 26.9], PENT = [2.9, 2.55, 2.25, 2], PENL = 3.7, PE
 const LIM = 20, AFTER = 8, HOLD = 0.6, MOVE = 1.6, LAST = 1.2, NAME = ['旋轉棒', '浮板池', '大擺錘'], NO = ['第一關', '第二關', '最後一關'], BIG = ['一', '二', '三'], TIP = ['跳過轉過來的棒子', '一直晃的浮板會沉', '看準擺錘的空檔衝過去'];
 const RUN = 0, FLY = 1, PRONE = 2, STUN = 3, WET = 4, DONE = 5;                            /* 選手狀態：跑跳、撲出去、趴著、被打暈、落水、過關 */
 export default {
-  id: 'gauntlet', name: '大闖關', tag: '跳過機關衝終點', mode: 'stick', btn: ['跳', '撲'], secs: 66, time: 'noon', at: '12:40', place: { x: 0, z: 0, ry: 0 }, open: true, replay: false, lift: -0.34,
+  id: 'gauntlet', name: '大闖關', tag: '跳過機關衝終點', mode: 'stick', btn: ['跳', '撲'], secs: 66, time: 'noon', at: '12:20', place: { x: 0, z: 0, ry: 0 }, open: true, replay: false, lift: -0.34,
   how: '搖桿跑，黃鍵跳過機關。藍鍵往前撲，可以把對手撞下去',
   awards: [['闖關王', 'gtFirst', 2, n => `${n} 關第一個衝過`], ['落湯雞獎', 'gtSplash', 4, n => `掉進水裡 ${n} 次`], ['撲街高手獎', 'gtShove', 3, n => `把對手撲倒 ${n} 次`]],
 

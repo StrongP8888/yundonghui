@@ -9,7 +9,7 @@ const DOWN = 1.1, INV = 1.5, STUN = 1, HOLD = 5, FINAL = 15, FIRE = [20, 40], WA
 const HOARD = 4, DRY = 0.7; // 防呆：球全部在同一半場幾秒、某一隊完全沒球可碰幾秒，就滾一顆過去
 
 export default {
-  id: 'dodge', name: '躲避球', tag: '丟球砸對面', mode: 'stick', btn: ['丟', '接'], secs: SECS, time: 'noon', at: '12:20', place: { x: 0, z: 1, ry: 0 }, replay: false, open: true, lift: -0.24,
+  id: 'dodge', name: '躲避球', tag: '丟球砸對面', mode: 'stick', btn: ['丟', '接'], secs: SECS, time: 'noon', at: '12:10', place: { x: 0, z: 1, ry: 0 }, replay: false, open: true, lift: -0.24,
   how: '跑去撿球，黃鍵丟向對面。球飛來的瞬間按藍鍵接殺',
   awards: [['神射手獎', 'dgHit', 5, n => `丟中對手 ${n} 次`], ['接殺王', 'dgCatch', 2, n => `接殺 ${n} 次`], ['人肉靶獎', 'dgOut', 6, n => `被打中 ${n} 次`]],
 

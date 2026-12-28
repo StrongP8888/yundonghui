@@ -44,7 +44,7 @@ export class Show {
   }
   names(out = []) { // 每個選手頭頂在畫面上的位置（px）
     out.length = 0; if (this.off || !this.V || !this.view.names || this.mode === 'title' || this.mode === 'replay' || this.stage.views.length > 1) return out; const v = this.v, c = this.stage.views[0].cam, W = innerWidth, H = innerHeight;
-    for (const [p, a] of this.V.by) { a.bones[2].getWorldPosition(v); v.y += (0.66 + (this.view.nameUp || 0)) * a.g.scale.y; const z = v.clone().sub(c.position).dot(c.getWorldDirection(new T.Vector3())); if (z < 0.5) continue; v.project(c); if (Math.abs(v.x) > 1.04 || Math.abs(v.y) > 1.04) continue; out.push({ p, x: (v.x * 0.5 + 0.5) * W, y: (0.5 - v.y * 0.5) * H }); } return out;
+    for (const [p, a] of this.V.by) { a.bones[2].getWorldPosition(v); const nu = this.view.nameUp; v.y += (0.66 + (typeof nu === 'function' ? nu(p) : nu || 0)) * a.g.scale.y; /* nameUp：名牌再往上幾公尺；給函式就是每個人不一樣（頭上疊帽子的遊戲） */ const z = v.clone().sub(c.position).dot(c.getWorldDirection(new T.Vector3())); if (z < 0.5) continue; v.project(c); if (Math.abs(v.x) > 1.04 || Math.abs(v.y) > 1.04) continue; out.push({ p, x: (v.x * 0.5 + 0.5) * W, y: (0.5 - v.y * 0.5) * H }); } return out;
   }
   // 學生證大頭照：回傳 JPEG dataURL
   photo(p, mood = 'happy', w = 240, h = 288) {
