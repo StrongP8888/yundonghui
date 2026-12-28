@@ -35,6 +35,8 @@ import janken from './janken.js';
 import face from './face.js';
 import goldfish from './goldfish.js';
 import hanabi from './hanabi.js';
+import pull from './_pull.js'; // 還沒有遊戲的那一場，先放範本佔位
+import stick from './_stick.js'; // 還沒有遊戲的那一場，先放範本佔位
 
 export const SESSIONS = [
   { name: '上午場', games: [tug, simon, toss, stilts, roll, catch_] },
@@ -43,5 +45,8 @@ export const SESSIONS = [
   { name: '趣味場', extra: true, mode: 'pull', note: '這一場手機直著拿。有的用揮的，有的用手指拉', games: [bowling, roach, golf, curling] },
   { name: '美式場', extra: true, note: '美國姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [football, trucks, paint, hoops, rodeo, duel] },
   { name: '日式場', extra: true, note: '日本姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [borrow, suika, janken, face, goldfish, hanabi] },
+  { name: '歐運場', extra: true, note: '歐洲姊妹校帶來的：電視上看的那些運動。照手機上的圖拿', games: [stick] },
+  { name: '慶典場', extra: true, note: '歐洲姊妹校帶來的：各地的怪節日。每一款拿法不同，照手機上的圖拿', games: [pull] },
+  { name: '小鎮場', extra: true, note: '歐洲姊妹校帶來的：小鎮上的一天。每一款拿法不同，照手機上的圖拿', games: [stick] },
 ];
 export const GAMES = SESSIONS.flatMap(s => s.games);

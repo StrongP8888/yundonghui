@@ -9,7 +9,7 @@ import { Sfx } from './sfx.js';
 import { defaultLook, LOOKS } from './actor.js';
 import * as U from './util.js';
 
-export const VERSION = '0.7.0';
+export const VERSION = '0.8.0';
 const MAXP = 16, HIST = 100, FAST = hasq('fast'), MAN = hasq('manual'); // 測試用。fast：縮短開場、倒數、結果；manual：時鐘停住，由 __ydh.run(秒) 推進
 const DUR = FAST ? { min: 0.5, max: 1.2, set: 0.25, go: 0.6, outro: 0.4, result: 1.2, final: 9e9 } : { min: 5.2, max: 16, set: 1.15, go: 2.3, outro: 1.7, result: 10, final: 9e9 };
 const BOTS = ['電腦甲', '電腦乙', '電腦丙', '電腦丁', '電腦戊', '電腦己', '電腦庚', '電腦辛'], $ = s => document.querySelector(s);

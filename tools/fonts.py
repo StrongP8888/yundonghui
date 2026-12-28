@@ -56,7 +56,7 @@ for w, f in ((900, heavy), (600, pack(600, used))):
     d, n = b64(f); print(f'  昭源環方 {w}: {n/1024:.0f} KB')
     css.append(f"@font-face{{font-family:'YDH';font-weight:{'800 900' if w == 900 else '400 700'};font-display:swap;src:url(data:font/woff2;base64,{d}) format('woff2')}}")
 an = TTFont('node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2')
-o = subset.Options(); o.layout_features = []; o.hinting = False; s = subset.Subsetter(o); s.populate(text='0123456789:.%+-ABCDEFGHIJKLMNOPQRSTUVWXYZ '); s.subset(an)
+o = subset.Options(); o.layout_features = []; o.hinting = False; s = subset.Subsetter(o); s.populate(text="0123456789:.%+-ABCDEFGHIJKLMNOPQRSTUVWXYZ !?'&/,ÀÁÂÄÅÆÇÈÉÊËÍÎÏÑÓÔÖØÚÛÜŒ")  # 歐洲的招牌會用到帶符號的大寫字母; s.subset(an)
 d, n = b64(an); print(f'  Anton: {n/1024:.0f} KB')
 css.append(f"@font-face{{font-family:'YDH Num';font-display:swap;src:url(data:font/woff2;base64,{d}) format('woff2')}}")
 open('assets/fonts.css', 'w').write('\n'.join(css) + '\n')
