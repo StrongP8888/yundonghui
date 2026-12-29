@@ -41,12 +41,18 @@ import skijump from './skijump.js';
 import biathlon from './biathlon.js';
 import darts from './darts.js';
 import cycling from './cycling.js';
+import cheese from './cheese.js';
 import pole from './pole.js';
 import carry from './carry.js';
 import castell from './castell.js';
 import conga from './conga.js';
 import stage from './stage.js';
+import truffle from './truffle.js';
+import sheep from './sheep.js';
+import waiter from './waiter.js';
+import fence from './fence.js';
 import siege from './siege.js';
+import quiz from './quiz.js';
 
 export const SESSIONS = [
   { name: '上午場', games: [tug, simon, toss, stilts, roll, catch_] },
@@ -56,7 +62,7 @@ export const SESSIONS = [
   { name: '美式場', extra: true, note: '美國姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [football, trucks, paint, hoops, rodeo, duel] },
   { name: '日式場', extra: true, note: '日本姊妹校帶來的遊戲。每一款拿法不同，照手機上的圖拿', games: [borrow, suika, janken, face, goldfish, hanabi] },
   { name: '歐運場', extra: true, note: '歐洲姊妹校帶來的：電視上看的那些運動。照手機上的圖拿', games: [penalty, kicker, skijump, biathlon, darts, cycling] },
-  { name: '慶典場', extra: true, note: '歐洲姊妹校帶來的：各地的怪節日。每一款拿法不同，照手機上的圖拿', games: [pole, carry, castell, conga, stage] },
-  { name: '小鎮場', extra: true, note: '歐洲姊妹校帶來的：小鎮上的一天。每一款拿法不同，照手機上的圖拿', games: [siege] },
+  { name: '慶典場', extra: true, note: '歐洲姊妹校帶來的：各地的怪節日。照手機上的圖拿', games: [cheese, pole, carry, castell, conga, stage] },
+  { name: '小鎮場', extra: true, note: '歐洲姊妹校帶來的：小鎮上的一天。照手機上的圖拿', games: [truffle, sheep, waiter, fence, siege, quiz] },
 ];
 export const GAMES = SESSIONS.flatMap(s => s.games);
